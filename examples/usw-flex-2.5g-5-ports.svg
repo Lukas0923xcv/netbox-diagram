@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1170 260" width="1170" height="260">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f5f6"/>
+      <stop offset="1" stop-color="#d9dcdf"/>
+    </linearGradient>
+    <g id="rj45">
+      <rect x="0" y="0" width="130" height="110" rx="6" fill="#2b2e31" stroke="#9aa0a6" stroke-width="4"/>
+      <rect x="16" y="16" width="98" height="62" rx="3" fill="#111315"/>
+      <rect x="45" y="78" width="40" height="18" fill="#111315"/>
+      <g fill="#c9a227">
+        <rect x="26" y="20" width="6" height="16"/><rect x="36" y="20" width="6" height="16"/>
+        <rect x="46" y="20" width="6" height="16"/><rect x="56" y="20" width="6" height="16"/>
+        <rect x="66" y="20" width="6" height="16"/><rect x="76" y="20" width="6" height="16"/>
+        <rect x="86" y="20" width="6" height="16"/><rect x="96" y="20" width="6" height="16"/>
+      </g>
+    </g>
+  </defs>
+
+  <!-- Gehäuse -->
+  <rect x="5" y="5" width="1160" height="250" rx="28" fill="url(#body)" stroke="#a9aeb3" stroke-width="4"/>
+
+  <!-- USB-C Power -->
+  <rect x="70" y="105" width="80" height="34" rx="17" fill="#2b2e31" stroke="#9aa0a6" stroke-width="3"/>
+  <rect x="88" y="117" width="44" height="10" rx="5" fill="#111315"/>
+  <text x="110" y="180" font-family="Arial, sans-serif" font-size="22" fill="#5f6368" text-anchor="middle">USB-C</text>
+
+  <!-- Ports 1-5 (Zentren: x = 300, 475, 650, 825, 1000 / y = 115) -->
+  <use href="#rj45" x="235" y="60"/>
+  <use href="#rj45" x="410" y="60"/>
+  <use href="#rj45" x="585" y="60"/>
+  <use href="#rj45" x="760" y="60"/>
+  <use href="#rj45" x="935" y="60"/>
+
+  <!-- Port-Quadrate für netbox-port-vlan-view: data-port = N-tes physisches Interface -->
+  <g fill="none" stroke="#0d6efd" stroke-width="3" stroke-dasharray="10 6">
+    <rect data-port="1" x="231" y="56" width="138" height="118" rx="8"/>
+    <rect data-port="2" x="406" y="56" width="138" height="118" rx="8"/>
+    <rect data-port="3" x="581" y="56" width="138" height="118" rx="8"/>
+    <rect data-port="4" x="756" y="56" width="138" height="118" rx="8"/>
+    <rect data-port="5" x="931" y="56" width="138" height="118" rx="8"/>
+  </g>
+
+  <g font-family="Arial, sans-serif" font-size="26" fill="#3c4043" text-anchor="middle">
+    <text x="300" y="210">1</text>
+    <text x="475" y="210">2</text>
+    <text x="650" y="210">3</text>
+    <text x="825" y="210">4</text>
+    <text x="1000" y="210">5 · PoE IN</text>
+  </g>
+</svg>

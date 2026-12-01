@@ -10,7 +10,9 @@
   const count = document.getElementById('pvv-count');
   const csrf = document.querySelector('input[name=csrfmiddlewaretoken]').value;
 
-  const positions = new Map(panel.positions.map(p => [p.name, {x: p.x, y: p.y}]));
+  const positions = new Map(panel.positions.map(p => [p.name, {x: p.x, y: p.y, width: p.width, height: p.height}]));
+  const indexMap = data.index_map || {};
+  const display = n => indexMap[n] ? `${n} → ${indexMap[n]}` : n;
   let names = data.interfaces.slice();
   let selected = names.find(n => !positions.has(n)) || names[0] || null;
   let dirty = false;
@@ -30,7 +32,7 @@
     names.forEach(n => {
       const a = document.createElement('a');
       a.className = 'list-group-item list-group-item-action' + (n === selected ? ' active' : '') + (positions.has(n) ? ' pvv-placed' : '');
-      a.textContent = n;
+      a.textContent = display(n);
       a.addEventListener('click', () => select(n));
       list.appendChild(a);
     });
@@ -47,12 +49,13 @@
       m.className = 'pvv-port' + (name === selected ? ' pvv-selected' : '');
       Object.assign(m.style, {
         left: pos.x + '%', top: pos.y + '%',
-        width: wInput.value + '%', height: hInput.value + '%',
+        width: (pos.width ?? wInput.value) + '%', height: (pos.height ?? hInput.value) + '%',
       });
       const label = document.createElement('span');
       const num = name.match(/(\d+)$/);
+      if (indexMap[name]) m.title = display(name);
       label.textContent = num ? num[1] : name;
-      m.title = name;
+      if (!m.title) m.title = name;
       m.appendChild(label);
       m.addEventListener('mousedown', e => startDrag(e, name));
       stage.appendChild(m);
@@ -76,7 +79,8 @@
   stage.addEventListener('click', e => {
     if (e.target.closest('.pvv-port') || !selected) return;
     const p = pointToPercent(e);
-    positions.set(selected, {x: +p.x.toFixed(2), y: +p.y.toFixed(2)});
+    const old = positions.get(selected) || {};
+    positions.set(selected, {x: +p.x.toFixed(2), y: +p.y.toFixed(2), width: old.width ?? null, height: old.height ?? null});
     const idx = names.indexOf(selected);
     const next = names.slice(idx + 1).find(n => !positions.has(n));
     if (next) selected = next;
@@ -92,7 +96,8 @@
     const onMove = ev => {
       moved = true;
       const p = pointToPercent(ev);
-      positions.set(name, {x: +p.x.toFixed(2), y: +p.y.toFixed(2)});
+      const cur = positions.get(name);
+      cur.x = +p.x.toFixed(2); cur.y = +p.y.toFixed(2);
       const m = markers.get(name);
       m.style.left = p.x + '%';
       m.style.top = p.y + '%';
@@ -127,6 +132,10 @@
 
   [wInput, hInput].forEach(i => i.addEventListener('input', () => { setDirty(true); renderMarkers(); }));
 
+  document.getElementById('pvv-size-all').addEventListener('click', () => {
+    positions.forEach(p => { p.width = null; p.height = null; });
+    setDirty(true); renderMarkers();
+  });
   document.getElementById('pvv-remove').addEventListener('click', () => {
     if (selected && positions.delete(selected)) { setDirty(true); render(); }
   });
@@ -146,7 +155,7 @@
     const body = {
       port_width: parseFloat(wInput.value) || data.default_port_width,
       port_height: parseFloat(hInput.value) || data.default_port_height,
-      positions: [...positions].map(([name, p]) => ({name, x: p.x, y: p.y})),
+      positions: [...positions].map(([name, p]) => ({name, x: p.x, y: p.y, width: p.width ?? null, height: p.height ?? null})),
     };
     status.textContent = 'Speichere …';
     try {

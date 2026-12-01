@@ -70,7 +70,22 @@ def panel_dict(panel):
         'port_width': panel.port_width,
         'port_height': panel.port_height,
         'positions': [
-            {'name': p.interface_name, 'x': p.x, 'y': p.y} for p in panel.positions.all()
+            {'name': p.interface_name, 'x': p.x, 'y': p.y, 'width': p.width, 'height': p.height}
+            for p in panel.positions.all()
         ],
         'save_url': reverse('plugins:netbox_port_vlan_view:panel_positions', kwargs={'pk': panel.pk}),
     }
+
+
+def physical_interface_names(interfaces):
+    """Namen der physischen Interfaces in NetBox-Reihenfolge (ohne virtuelle/WLAN). Für "#N"-Positionen."""
+    from dcim.constants import NONCONNECTABLE_IFACE_TYPES
+    return [i.name for i in interfaces if i.type not in NONCONNECTABLE_IFACE_TYPES]
+
+
+def resolve_name(name, physical_names):
+    """'#3' -> Name des 3. physischen Interfaces, sonst unverändert."""
+    if name.startswith('#') and name[1:].isdigit():
+        idx = int(name[1:]) - 1
+        return physical_names[idx] if 0 <= idx < len(physical_names) else None
+    return name

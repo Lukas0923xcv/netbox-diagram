@@ -43,7 +43,10 @@
           </button>
         </div>
       {% endif %}
-      <div class="col small text-muted">SVG, PNG, JPG oder WebP. Bestehende Port-Positionen bleiben beim Ersetzen erhalten (in % gespeichert).</div>
+      <div class="col small text-muted">
+        SVG, PNG, JPG oder WebP. Bestehende Port-Positionen bleiben beim Ersetzen erhalten.
+        Enthält ein SVG Port-Quadrate (<code>&lt;rect data-port="1" …&gt;</code> oder <code>data-interface="Name"</code>), werden die Positionen automatisch übernommen.
+      </div>
       {% if form.errors %}<div class="col-12 text-danger">{{ form.errors }}</div>{% endif %}
     </form>
     {% if panel %}
@@ -102,6 +105,7 @@
           <button class="btn btn-success btn-sm" id="pvv-save"><i class="mdi mdi-content-save"></i> Speichern</button>
           <button class="btn btn-outline-danger btn-sm" id="pvv-remove">Marker entfernen</button>
           <button class="btn btn-outline-danger btn-sm" id="pvv-clear">Alle entfernen</button>
+          <button class="btn btn-outline-secondary btn-sm" id="pvv-size-all" title="Eigene Grössen aus dem SVG verwerfen">Grösse auf alle anwenden</button>
         </div>
         <div class="small mt-2" id="pvv-status"></div>
       </div>

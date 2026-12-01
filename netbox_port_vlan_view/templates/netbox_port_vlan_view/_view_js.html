@@ -71,18 +71,19 @@
   data.panels.forEach(panel => {
     const stage = document.querySelector(`.pvv-stage[data-panel="${panel.id}"]`);
     panel.positions.forEach(pos => {
-      const port = data.ports[pos.name];
+      const ifname = pos.resolved || pos.name;
+      const port = pos.resolved ? data.ports[pos.resolved] : undefined;
       const m = el('div', {'class': 'pvv-port'});
       Object.assign(m.style, {
         left: pos.x + '%', top: pos.y + '%',
-        width: panel.port_width + '%', height: panel.port_height + '%',
+        width: (pos.width ?? panel.port_width) + '%', height: (pos.height ?? panel.port_height) + '%',
       });
       if (port) {
         m.addEventListener('click', () => { window.location = port.url; });
       } else {
         m.classList.add('pvv-missing');
       }
-      m.addEventListener('mousemove', e => showTip(e, pos.name, port));
+      m.addEventListener('mousemove', e => showTip(e, ifname, port));
       m.addEventListener('mouseleave', () => tooltip.style.display = 'none');
       stage.appendChild(m);
       markers.push({m, port});

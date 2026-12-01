@@ -1,0 +1,66 @@
+{% extends 'dcim/devicetype/base.html' %}
+
+{% block content %}
+{% include 'netbox_port_vlan_view/_styles.html' %}
+
+<div class="alert alert-info">
+  <div>Das Port-Layout gilt für alle <strong>{{ device_count }}</strong> Devices dieses Typs. Die VLAN-Ansicht erscheint dort im Tab «Port VLANs».</div>
+</div>
+
+{% for face in faces %}
+  <div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <h2 class="card-title mb-0">{{ face.label }}</h2>
+      {% if can_edit %}
+        <a class="btn btn-sm {% if face.panel %}btn-outline-secondary{% else %}btn-primary{% endif %}"
+           href="{% url 'plugins:netbox_port_vlan_view:panel_editor' pk=object.pk %}?face={{ face.value }}">
+          <i class="mdi {% if face.panel %}mdi-pencil{% else %}mdi-image-plus{% endif %}"></i>
+          {% if face.panel %}Layout bearbeiten{% else %}{{ face.label }} einrichten{% endif %}
+        </a>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      {% if face.data %}
+        <div class="pvv-stage pvv-preview" data-face="{{ face.value }}">
+          <img src="{{ face.data.image_url }}" alt="{{ object }} {{ face.label }}">
+        </div>
+        <div class="small text-muted mt-2">{{ face.data.positions|length }} Ports platziert</div>
+      {% else %}
+        <span class="text-muted">Kein Bild hinterlegt.</span>
+      {% endif %}
+    </div>
+  </div>
+{% endfor %}
+
+<div class="card">
+  <h2 class="card-header">SVG mit Port-Quadraten</h2>
+  <div class="card-body small">
+    <p>Beim Hochladen eines SVG werden alle <code>&lt;rect&gt;</code> mit <code>data-port</code> oder <code>data-interface</code> automatisch als Ports übernommen:</p>
+<pre class="mb-2">&lt;rect data-port="1" x="235" y="60" width="130" height="110" fill="none"/&gt;
+&lt;rect data-interface="GigabitEthernet1/0/2" x="410" y="60" width="130" height="110" fill="none"/&gt;</pre>
+    <p class="mb-0"><code>data-port="N"</code> ist das N-te physische Interface des Devices in NetBox-Reihenfolge. So funktioniert das Layout auch dann, wenn die Interfaces auf den einzelnen Devices unterschiedlich heissen.</p>
+  </div>
+</div>
+
+{{ faces_json|json_script:"pvv-dt-data" }}
+<script>
+(function () {
+  const faces = JSON.parse(document.getElementById('pvv-dt-data').textContent);
+  faces.forEach(f => {
+    if (!f) return;
+    const stage = document.querySelector(`.pvv-preview[data-face="${f.face}"]`);
+    f.positions.forEach(pos => {
+      const m = document.createElement('div');
+      m.className = 'pvv-port';
+      Object.assign(m.style, {
+        left: pos.x + '%', top: pos.y + '%',
+        width: (pos.width ?? f.port_width) + '%', height: (pos.height ?? f.port_height) + '%',
+        background: 'rgba(13, 110, 253, .35)', borderColor: '#0d6efd', cursor: 'default',
+      });
+      m.title = pos.name;
+      stage.appendChild(m);
+    });
+  });
+})();
+</script>
+{% endblock content %}
