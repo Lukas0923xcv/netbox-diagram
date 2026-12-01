@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1928 712" width="1928" height="712">
+  <defs>
+    <pattern id="hex" width="24" height="41.57" patternUnits="userSpaceOnUse">
+      <rect width="24" height="41.57" fill="#d9dcdf"/>
+      <circle cx="12" cy="10.4" r="9" fill="#1b1d1f"/>
+      <circle cx="0" cy="31.2" r="9" fill="#1b1d1f"/><circle cx="24" cy="31.2" r="9" fill="#1b1d1f"/>
+    </pattern>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eceef0"/><stop offset="1" stop-color="#cfd3d6"/>
+    </linearGradient>
+    <g id="usb"><rect width="54" height="24" rx="2" fill="#2b2e31" stroke="#8a9096" stroke-width="2"/><rect x="7" y="5" width="40" height="7" fill="#e8e8e8"/></g>
+    <g id="usb3"><rect width="54" height="24" rx="2" fill="#2b2e31" stroke="#8a9096" stroke-width="2"/><rect x="7" y="5" width="40" height="7" fill="#2f6fd6"/></g>
+    <g id="usb3r"><rect width="54" height="24" rx="2" fill="#2b2e31" stroke="#8a9096" stroke-width="2"/><rect x="7" y="5" width="40" height="7" fill="#d93025"/></g>
+    <g id="screw"><circle r="9" fill="#c4c8cc" stroke="#7d848a" stroke-width="2"/><path d="M-5 0H5M0 -5V5" stroke="#5f666c" stroke-width="2"/></g>
+  </defs>
+  <rect x="4" y="4" width="1920" height="704" rx="10" fill="url(#metal)" stroke="#7d848a" stroke-width="6"/>
+  <rect x="40" y="36" width="370" height="150" rx="6" fill="url(#hex)"/>
+  <rect x="440" y="36" width="600" height="390" rx="6" fill="url(#hex)"/>
+  <rect x="1070" y="36" width="820" height="200" rx="6" fill="url(#hex)"/>
+  <circle cx="590" cy="230" r="150" fill="none" stroke="#9aa0a6" stroke-width="3" opacity=".6"/>
+  <circle cx="890" cy="230" r="150" fill="none" stroke="#9aa0a6" stroke-width="3" opacity=".6"/>
+  <rect x="40" y="215" width="370" height="460" rx="8" fill="#1b1d1f" stroke="#7d848a" stroke-width="4"/>
+  <rect x="80" y="250" width="290" height="390" rx="6" fill="#c9cdd1" stroke="#7d848a" stroke-width="3"/>
+  <rect x="190" y="300" width="70" height="56" rx="6" fill="#2b2e31"/><rect x="204" y="312" width="42" height="32" rx="3" fill="#111"/>
+  <text x="225" y="400" font-family="Arial, sans-serif" font-size="22" fill="#4a4f54" text-anchor="middle">ATX PSU</text>
+  <rect x="434" y="464" width="648" height="190" rx="4" fill="#9aa0a6"/>
+  <rect x="440" y="470" width="636" height="178" fill="#1b1d1f"/>
+  <circle cx="487" cy="508" r="20" fill="#8e44ad" stroke="#8a9096" stroke-width="2"/><circle cx="487" cy="508" r="9" fill="#111"/>
+  <use href="#usb" x="460" y="550"/>
+  <use href="#usb" x="460" y="588"/>
+  <use href="#usb" x="532" y="550"/>
+  <use href="#usb" x="532" y="588"/>
+  <path d="M604 490h58v22l-8 8h-50z" fill="#2b2e31" stroke="#8a9096" stroke-width="2"/>
+  <rect x="610" y="542" width="46" height="18" rx="9" fill="#2b2e31" stroke="#8a9096" stroke-width="2"/><rect x="620" y="548" width="26" height="6" rx="3" fill="#111"/>
+  <use href="#usb3" x="606" y="588"/>
+  <use href="#usb3r" x="680" y="550"/>
+  <use href="#usb3" x="680" y="588"/>
+  <rect x="752" y="486" width="64" height="56" rx="3" fill="#2b2e31" stroke="#8a9096" stroke-width="2"/>
+  <rect x="760" y="494" width="48" height="30" fill="#111"/><rect x="774" y="524" width="20" height="10" fill="#111"/>
+  <rect x="764" y="496" width="3" height="8" fill="#c9a227"/>
+  <rect x="769" y="496" width="3" height="8" fill="#c9a227"/>
+  <rect x="774" y="496" width="3" height="8" fill="#c9a227"/>
+  <rect x="779" y="496" width="3" height="8" fill="#c9a227"/>
+  <rect x="784" y="496" width="3" height="8" fill="#c9a227"/>
+  <rect x="789" y="496" width="3" height="8" fill="#c9a227"/>
+  <rect x="794" y="496" width="3" height="8" fill="#c9a227"/>
+  <rect x="799" y="496" width="3" height="8" fill="#c9a227"/>
+  <rect x="755" y="489" width="8" height="5" fill="#34a853"/><rect x="805" y="489" width="8" height="5" fill="#fbbc04"/>
+  <use href="#usb3" x="757" y="550"/>
+  <use href="#usb3" x="757" y="588"/>
+  <circle cx="870" cy="525" r="18" fill="#c9a227" stroke="#8a6d10" stroke-width="2"/><circle cx="870" cy="525" r="7" fill="#5a4a0a"/>
+  <circle cx="870" cy="590" r="18" fill="#c9a227" stroke="#8a6d10" stroke-width="2"/><circle cx="870" cy="590" r="7" fill="#5a4a0a"/>
+  <circle cx="960" cy="510" r="17" fill="#7fb3e6" stroke="#8a9096" stroke-width="2"/><circle cx="960" cy="510" r="7" fill="#111"/>
+  <circle cx="960" cy="559" r="17" fill="#7cc576" stroke="#8a9096" stroke-width="2"/><circle cx="960" cy="559" r="7" fill="#111"/>
+  <circle cx="960" cy="608" r="17" fill="#f48fb1" stroke="#8a9096" stroke-width="2"/><circle cx="960" cy="608" r="7" fill="#111"/>
+  <rect x="1090" y="262" width="790" height="410" rx="6" fill="#c4c8cc" stroke="#7d848a" stroke-width="3"/>
+  <rect x="1180" y="285" width="56" height="360" rx="4" fill="url(#hex)" stroke="#7d848a" stroke-width="3"/>
+  <text x="1208" y="664" font-family="Arial, sans-serif" font-size="18" fill="#4a4f54" text-anchor="middle">1</text>
+  <rect x="1272" y="285" width="56" height="360" rx="4" fill="url(#hex)" stroke="#7d848a" stroke-width="3"/>
+  <text x="1300" y="664" font-family="Arial, sans-serif" font-size="18" fill="#4a4f54" text-anchor="middle">2</text>
+  <rect x="1364" y="285" width="56" height="360" rx="4" fill="url(#hex)" stroke="#7d848a" stroke-width="3"/>
+  <text x="1392" y="664" font-family="Arial, sans-serif" font-size="18" fill="#4a4f54" text-anchor="middle">3</text>
+  <rect x="1456" y="285" width="56" height="360" rx="4" fill="url(#hex)" stroke="#7d848a" stroke-width="3"/>
+  <text x="1484" y="664" font-family="Arial, sans-serif" font-size="18" fill="#4a4f54" text-anchor="middle">4</text>
+  <rect x="1548" y="285" width="56" height="360" rx="4" fill="url(#hex)" stroke="#7d848a" stroke-width="3"/>
+  <text x="1576" y="664" font-family="Arial, sans-serif" font-size="18" fill="#4a4f54" text-anchor="middle">5</text>
+  <rect x="1640" y="285" width="56" height="360" rx="4" fill="url(#hex)" stroke="#7d848a" stroke-width="3"/>
+  <text x="1668" y="664" font-family="Arial, sans-serif" font-size="18" fill="#4a4f54" text-anchor="middle">6</text>
+  <rect x="1732" y="285" width="56" height="360" rx="4" fill="url(#hex)" stroke="#7d848a" stroke-width="3"/>
+  <text x="1760" y="664" font-family="Arial, sans-serif" font-size="18" fill="#4a4f54" text-anchor="middle">7</text>
+  <use href="#screw" x="70" y="690"/>
+  <use href="#screw" x="380" y="690"/>
+  <use href="#screw" x="440" y="445"/>
+  <use href="#screw" x="1060" y="445"/>
+  <text x="784" y="638" font-family="Arial, sans-serif" font-size="14" fill="#c9cdd1" text-anchor="middle">LAN 2.5G</text>
+  <text x="870" y="638" font-family="Arial, sans-serif" font-size="14" fill="#c9cdd1" text-anchor="middle">WiFi</text>
+
+  <!-- Port-Quadrate für netbox-port-vlan-view
+       data-port="N" = N-tes physisches Interface des Devices in NetBox (virtuelle Interfaces wie vmbr0 zählen nicht)
+       Für Netzwerkkarten in den PCIe-Slots einfach weitere <rect data-port="2" ...> über den Slot legen. -->
+  <g fill="none" stroke="#0d6efd" stroke-width="3" stroke-dasharray="10 6">
+    <rect data-port="1" x="748" y="482" width="72" height="64" rx="4"/>
+  </g>
+</svg>
