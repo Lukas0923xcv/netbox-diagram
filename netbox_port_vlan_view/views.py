@@ -15,7 +15,8 @@ from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 
 from .models import FACE_CHOICES, FACE_FRONT, FACE_REAR, PanelImage, PortPosition
-from .utils import PLUGIN, interface_data, panel_dict
+from .svg_import import SvgPortError, parse_svg_ports
+from .utils import PLUGIN, interface_data, panel_dict, physical_interface_names, resolve_name
 
 EDIT_PERMISSION = 'dcim.change_devicetype'
 
@@ -44,18 +45,22 @@ class DevicePortVlanView(generic.ObjectView):
     )
 
     def get_extra_context(self, request, instance):
-        interfaces = (
+        interfaces = list(
             Interface.objects.restrict(request.user, 'view')
             .filter(device=instance)
             .select_related('untagged_vlan', 'qinq_svlan')
             .prefetch_related('tagged_vlans')
         )
         ports, vlans = interface_data(interfaces)
+        physical = physical_interface_names(interfaces)
         panels = [p for p in _panels_for(instance.device_type) if p.image_url]
         panel_data = [panel_dict(p) for p in panels]
+        for p in panel_data:
+            for pos in p['positions']:
+                pos['resolved'] = resolve_name(pos['name'], physical)
 
-        placed = {pos['name'] for p in panel_data for pos in p['positions']}
-        unplaced = sorted(n for n in ports if n not in placed)
+        placed = {pos['resolved'] for p in panel_data for pos in p['positions']}
+        unplaced = [n for n in physical if n not in placed]
 
         return {
             'panels': panel_data,
@@ -69,6 +74,31 @@ class DevicePortVlanView(generic.ObjectView):
             },
             'can_edit': request.user.has_perm(EDIT_PERMISSION),
             'faces': FACE_CHOICES,
+        }
+
+
+@register_model_view(DeviceType, 'portlayout', path='port-layout')
+class DeviceTypePortLayoutView(generic.ObjectView):
+    queryset = DeviceType.objects.all()
+    template_name = 'netbox_port_vlan_view/devicetype_tab.html'
+    tab = ViewTab(
+        label='Port Layout',
+        badge=lambda obj: PanelImage.objects.filter(device_type=obj).count() or None,
+        weight=1550,
+    )
+
+    def get_extra_context(self, request, instance):
+        panels = {p.face: p for p in _panels_for(instance)}
+        faces = [
+            {'value': value, 'label': label, 'panel': panels.get(value),
+             'data': panel_dict(panels[value]) if value in panels and panels[value].image_url else None}
+            for value, label in FACE_CHOICES
+        ]
+        return {
+            'faces': faces,
+            'faces_json': [f['data'] for f in faces],
+            'device_count': Device.objects.filter(device_type=instance).count(),
+            'can_edit': request.user.has_perm(EDIT_PERMISSION),
         }
 
 
@@ -118,6 +148,16 @@ class PanelEditorView(LoginRequiredMixin, PermissionRequiredMixin, View):
         )} if device else {}
         names = sorted(set(names), key=lambda n: (order.get(n, 10 ** 6), _natural_key(n)))
 
+        if device:
+            physical = physical_interface_names(Interface.objects.filter(device=device))
+        else:
+            from dcim.constants import NONCONNECTABLE_IFACE_TYPES
+            physical = list(
+                InterfaceTemplate.objects.filter(device_type=device_type)
+                .exclude(type__in=NONCONNECTABLE_IFACE_TYPES).values_list('name', flat=True)
+            )
+        index_map = {f'#{i + 1}': n for i, n in enumerate(physical)}
+
         dt_has_image = bool(device_type.front_image if face == FACE_FRONT else device_type.rear_image)
         return {
             'device_type': device_type,
@@ -130,12 +170,13 @@ class PanelEditorView(LoginRequiredMixin, PermissionRequiredMixin, View):
             'editor_data': {
                 'panel': panel_dict(panel) if panel and panel.image_url else None,
                 'interfaces': names,
+                'index_map': index_map,
                 'default_port_width': get_plugin_config(PLUGIN, 'default_port_width'),
                 'default_port_height': get_plugin_config(PLUGIN, 'default_port_height'),
             },
             'return_url': (
                 reverse('dcim:device_portvlan', kwargs={'pk': device.pk}) if device
-                else device_type.get_absolute_url()
+                else reverse('dcim:devicetype_portlayout', kwargs={'pk': device_type.pk})
             ),
         }
 
@@ -166,8 +207,30 @@ class PanelEditorView(LoginRequiredMixin, PermissionRequiredMixin, View):
             elif not request.FILES.get('image'):
                 messages.error(request, 'Bitte eine Bilddatei auswählen.')
                 return redirect(request.get_full_path())
-            panel.save()
-            messages.success(request, 'Bild gespeichert. Jetzt die Ports platzieren.')
+            svg_ports = []
+            upload = request.FILES.get('image')
+            if not use_dt_image and upload and upload.name.lower().endswith('.svg'):
+                try:
+                    upload.seek(0)
+                    svg_ports, warnings = parse_svg_ports(upload.read())
+                    upload.seek(0)
+                    for w in warnings[:5]:
+                        messages.warning(request, f'SVG: {w}')
+                except SvgPortError as e:
+                    messages.warning(request, f'Ports aus SVG nicht übernommen: {e}')
+            with transaction.atomic():
+                panel.save()
+                if svg_ports:
+                    panel.positions.all().delete()
+                    PortPosition.objects.bulk_create([
+                        PortPosition(panel=panel, interface_name=p['name'], x=p['x'], y=p['y'],
+                                     width=p['width'], height=p['height'])
+                        for p in svg_ports
+                    ])
+            if svg_ports:
+                messages.success(request, f'Bild gespeichert, {len(svg_ports)} Ports aus dem SVG übernommen.')
+            else:
+                messages.success(request, 'Bild gespeichert. Jetzt die Ports platzieren.')
             return redirect(request.get_full_path())
         ctx['form'] = form
         return render(request, self.template_name, ctx)
@@ -185,7 +248,9 @@ class PanelPositionsView(LoginRequiredMixin, PermissionRequiredMixin, View):
             width = float(data['port_width'])
             height = float(data['port_height'])
             positions = [
-                (str(p['name'])[:64], float(p['x']), float(p['y']))
+                (str(p['name'])[:64], float(p['x']), float(p['y']),
+                 float(p['width']) if p.get('width') is not None else None,
+                 float(p['height']) if p.get('height') is not None else None)
                 for p in data['positions']
             ]
         except (ValueError, KeyError, TypeError):
@@ -199,10 +264,14 @@ class PanelPositionsView(LoginRequiredMixin, PermissionRequiredMixin, View):
             panel.positions.all().delete()
             seen = set()
             objs = []
-            for name, x, y in positions:
+            for name, x, y, w, h in positions:
                 if name and name not in seen:
                     seen.add(name)
-                    objs.append(PortPosition(panel=panel, interface_name=name, x=clamp(x), y=clamp(y)))
+                    objs.append(PortPosition(
+                        panel=panel, interface_name=name, x=clamp(x), y=clamp(y),
+                        width=clamp(w) if w is not None else None,
+                        height=clamp(h) if h is not None else None,
+                    ))
             PortPosition.objects.bulk_create(objs)
         return JsonResponse({'saved': len(objs)})
 

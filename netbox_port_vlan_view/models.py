@@ -56,9 +56,13 @@ class PortPosition(models.Model):
     Der Port wird über den Interface-Namen mit dem Device verknüpft.
     """
     panel = models.ForeignKey(PanelImage, on_delete=models.CASCADE, related_name='positions')
+    # Interface-Name oder "#N" = N-tes physisches Interface des Devices
     interface_name = models.CharField(max_length=64)
     x = models.FloatField(validators=PERCENT)
     y = models.FloatField(validators=PERCENT)
+    # Eigene Grösse (z. B. aus SVG). Leer = Grösse des Panels
+    width = models.FloatField(null=True, blank=True, validators=PERCENT)
+    height = models.FloatField(null=True, blank=True, validators=PERCENT)
 
     class Meta:
         ordering = ('panel', 'interface_name')

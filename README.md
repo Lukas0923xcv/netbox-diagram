@@ -12,9 +12,13 @@ Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
 - Tooltip pro Port mit Mode, Untagged-VLAN, Tagged-VLANs und Status. Ein Klick öffnet das Interface.
 - Tabelle mit allen VLANs auf dem Gerät und der Anzahl untagged/tagged Ports. Ein Klick auf eine Zeile setzt den Filter.
 - Deaktivierte Interfaces werden rot gestrichelt umrandet, nicht verbundene blass dargestellt.
+- **Tab «Port Layout» am Device-Type**: zeigt das hinterlegte Layout und wie viele Devices es nutzen. Das Layout gilt automatisch für alle Devices dieses Typs.
+- **SVG mit Port-Quadraten**: Enthält ein hochgeladenes SVG `<rect data-port="N">` oder `<rect data-interface="Name">`, werden die Ports automatisch platziert (inkl. Grösse). Beispiel: `examples/usw-flex-2.5g-5-ports.svg`
 - **Klick-Editor** pro Device-Type und Seite: Bild hochladen (SVG, PNG, JPG, WebP) oder das Front-/Rear-Bild des Device-Types verwenden, dann die Ports der Reihe nach anklicken. Die Positionen gelten für alle Devices dieses Typs.
 
-Die Zuordnung läuft über den Interface-Namen. Wenn ein Device eines Typs anders benannte Interfaces hat, erscheinen diese unter «Nicht platzierte Interfaces».
+Die Zuordnung läuft über den Interface-Namen oder über die Position: `data-port="3"` bzw. `#3` ist das 3. physische Interface des Devices in NetBox-Reihenfolge (virtuelle und WLAN-Interfaces werden nicht gezählt). Mit `#N` funktioniert ein Layout auch dann, wenn die Interfaces auf verschiedenen Devices unterschiedlich heissen.
+
+Bei Namen gilt: Wenn ein Device eines Typs anders benannte Interfaces hat, erscheinen diese unter «Nicht platzierte Interfaces».
 
 ## Berechtigungen
 
@@ -115,3 +119,14 @@ Ein Tipp für SVGs: Ein Bild mit wenig Rand um das Gerät herum macht die Prozen
 ## Hinweis zu SVG
 
 SVG-Dateien werden im Plugin nur per `<img>` angezeigt, dort führt der Browser keine Skripte aus. Öffnet jemand die Datei direkt über `/media/...`, gilt das nicht. Deshalb sollten nur vertrauenswürdige Benutzer `dcim.change_devicetype` haben, was in der Regel ohnehin der Fall ist.
+
+## Update
+
+```bash
+cd /root/netbox-docker/plugins/netbox-port-vlan-view && git pull
+cd /root/netbox-docker
+docker compose build --no-cache netbox
+docker compose up -d
+```
+
+Neue Migrationen laufen beim Start automatisch.
