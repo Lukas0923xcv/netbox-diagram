@@ -27,7 +27,11 @@ Das Plugin hat keine eigenen Berechtigungen und keine REST-API.
 
 Im netbox-docker-Verzeichnis:
 
-1. Plugin-Ordner kopieren, z. B. nach `./plugins/netbox-port-vlan-view/`
+1. Repo in den Plugin-Ordner klonen:
+
+   ```bash
+   git clone https://github.com/Lukas0923xcv/netbox-diagram.git plugins/netbox-port-vlan-view
+   ```
 
 2. `Dockerfile-Plugins` anlegen:
 
