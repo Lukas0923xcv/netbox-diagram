@@ -7,9 +7,9 @@ Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
 ## Funktionen
 
 - Neuer Tab **Port VLANs** auf jedem Device
-- **Farbübersicht**: Access-Ports werden in der Farbe ihres VLANs gefüllt. Trunks (Mode `tagged`) sind in Bänder geteilt: links das Native VLAN, daneben je ein Band pro getaggtem VLAN. `tagged-all` wird grau gestreift. Schwarz bedeutet, dass kein VLAN gesetzt ist.
+- **Farbübersicht**: Access-Ports werden in der Farbe ihres VLANs gefüllt. **O = Trunk** (Mode `tagged` oder `tagged-all`): weisser Port mit schwarzem Ring. Schwarz bedeutet, dass kein VLAN gesetzt ist.
 - **X = Port nicht aktiv**: schwarzes X = nicht verbunden (kein Kabel und nicht «als verbunden markiert»), rotes X = deaktiviert. Die VLAN-Farbe bleibt darunter sichtbar.
-- **VLAN-Filter**: Wählt man ein VLAN aus, werden alle Ports in diesem VLAN hervorgehoben (gefüllt = untagged, gestreift = tagged). Alle anderen Ports werden ausgegraut. Der Filter steht auch in der URL (`?vlan=<id>`), so lässt sich die Ansicht als Link teilen.
+- **VLAN-Filter**: Wählt man ein VLAN aus, werden alle Ports in diesem VLAN hervorgehoben (gefüllt = untagged, mit O = tagged). Alle anderen Ports werden ausgegraut. Der Filter steht auch in der URL (`?vlan=<id>`), so lässt sich die Ansicht als Link teilen.
 - Tooltip pro Port mit Mode, Untagged-VLAN, Tagged-VLANs und Status. Ein Klick öffnet das Interface.
 - Tabelle mit allen VLANs auf dem Gerät und der Anzahl untagged/tagged Ports. Ein Klick auf eine Zeile setzt den Filter.
 - **Tab «Port Layout» am Device-Type**: zeigt das hinterlegte Layout und wie viele Devices es nutzen. Das Layout gilt automatisch für alle Devices dieses Typs.

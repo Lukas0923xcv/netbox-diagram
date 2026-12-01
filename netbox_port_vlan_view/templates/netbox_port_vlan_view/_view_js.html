@@ -113,30 +113,6 @@
     tooltip.style.top = y + 'px';
   }
 
-  // Streifen für Tagged: diagonal in der VLAN-Farbe
-  const hatch = c => `repeating-linear-gradient(45deg, ${c} 0 5px, #ffffff 5px 8px)`;
-  // Trunk: Bänder links->rechts, Native VLAN breiter
-  function trunkBands(port) {
-    const native = port.untagged || port.svlan;
-    const tagged = port.tagged.map(v => v.color);
-    if (port.tagged_all) return native
-      ? `linear-gradient(to right, ${native.color} 0 40%, transparent 40%), ${hatch('#6c757d')}`
-      : hatch('#6c757d');
-    const bands = [];
-    const sep = 'rgba(0,0,0,.75)';
-    let start = 0;
-    if (native) { bands.push(`${native.color} 0 ${tagged.length ? 40 : 100}%`); start = 40; }
-    const step = tagged.length ? (100 - start) / tagged.length : 0;
-    tagged.forEach((c, i) => {
-      const a = start + i * step, b = start + (i + 1) * step;
-      // dünne Trennlinie vor jedem Band (ausser ganz links)
-      if (a > 0) bands.push(`${sep} ${a}% ${a + 2}%`);
-      bands.push(`${c} ${a > 0 ? a + 2 : 0}% ${b}%`);
-    });
-    if (!bands.length) return null;
-    return `linear-gradient(to right, ${bands.join(', ')})`;
-  }
-
   function swatch(bg, cls) {
     const s = el('span', {'class': 'pvv-swatch' + (cls ? ' ' + cls : '')});
     s.style.background = bg;
@@ -162,52 +138,35 @@
 
     markers.forEach(({m, port}) => {
       if (!port) return;
-      m.classList.remove('pvv-dim');
+      m.classList.remove('pvv-dim', 'pvv-trunk');
       m.classList.toggle('pvv-disabled', !port.enabled);
       m.classList.toggle('pvv-inactive', !port.enabled || !port.connected);
-      m.style.backgroundImage = '';
       let color;
       if (vlanId) {
         const mem = membership(port, vlanId);
-        if (mem === 'untagged') {
+        if (mem) {
           color = vlanById[vlanId].color;
-        } else if (mem === 'tagged') {
-          color = vlanById[vlanId].color;
-          m.style.backgroundImage = hatch(color);
+          if (mem === 'tagged') m.classList.add('pvv-trunk');
         } else {
           color = '#adb5bd';
           m.classList.add('pvv-dim');
         }
+      } else if (port.mode === 'tagged' || port.mode === 'tagged-all') {
+        color = '#ffffff';
+        m.classList.add('pvv-trunk');
       } else {
-        const isTrunk = port.mode === 'tagged' || port.mode === 'tagged-all';
         const base = port.untagged || port.svlan;
         color = base ? base.color : data.no_vlan_color;
-        if (isTrunk) {
-          const bands = trunkBands(port);
-          if (bands) m.style.backgroundImage = bands;
-          if (!base) color = '#ffffff';
-        }
       }
       m.style.backgroundColor = color;
     });
 
+    const inactive = [['#ffffff', 'pvv-inactive', 'nicht verbunden'], ['#ffffff', 'pvv-inactive pvv-disabled', 'deaktiviert']];
     if (vlanId) {
       const v = vlanById[vlanId];
-      setLegend([
-        [v.color, '', 'untagged'],
-        [hatch(v.color), '', 'tagged'],
-        ['#adb5bd', '', 'nicht im VLAN'],
-        ['#ffffff', 'pvv-inactive', 'nicht verbunden'],
-        ['#ffffff', 'pvv-inactive pvv-disabled', 'deaktiviert'],
-      ]);
+      setLegend([[v.color, '', 'untagged'], [v.color, 'pvv-trunk', 'tagged'], ['#adb5bd', '', 'nicht im VLAN'], ...inactive]);
     } else {
-      setLegend([
-        ['linear-gradient(to right, #3b6fd6 0 40%, #2e9e44 40% 70%, #e8322e 70%)', '', 'Trunk: Native + getaggte VLANs'],
-        [hatch('#6c757d'), '', 'Tagged (Alle)'],
-        [data.no_vlan_color, '', 'kein VLAN'],
-        ['#ffffff', 'pvv-inactive', 'nicht verbunden'],
-        ['#ffffff', 'pvv-inactive pvv-disabled', 'deaktiviert'],
-      ]);
+      setLegend([['#ffffff', 'pvv-trunk', 'Trunk'], [data.no_vlan_color, '', 'kein VLAN'], ...inactive]);
     }
   }
 

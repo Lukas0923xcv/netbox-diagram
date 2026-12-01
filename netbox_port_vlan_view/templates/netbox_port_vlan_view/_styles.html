@@ -15,6 +15,13 @@
       linear-gradient(to bottom right, transparent calc(50% - 1.5px), var(--pvv-x, #000) calc(50% - 1.5px), var(--pvv-x, #000) calc(50% + 1.5px), transparent calc(50% + 1.5px));
   }
   .pvv-port.pvv-disabled, .pvv-swatch.pvv-disabled { --pvv-x: #dc3545; }
+  /* O = Trunk (tagged) */
+  .pvv-port.pvv-trunk::before, .pvv-swatch.pvv-trunk::before {
+    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    height: 72%; aspect-ratio: 1; box-sizing: border-box; pointer-events: none;
+    border: 3px solid #000; border-radius: 50%;
+  }
+  .pvv-swatch.pvv-trunk::before { border-width: 1.5px; height: 80%; }
   .pvv-port.pvv-dim { opacity: .25; }
   .pvv-port.pvv-missing { background: transparent !important; border: 2px dashed #6c757d; cursor: default; }
   .pvv-tooltip {
