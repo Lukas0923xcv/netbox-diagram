@@ -65,6 +65,8 @@ class DevicePortVlanView(generic.ObjectView):
         return {
             'panels': panel_data,
             'unplaced': unplaced,
+            'missing_interfaces': missing_interface_names(instance),
+            'can_add_interfaces': request.user.has_perm('dcim.add_interface'),
             'view_data': {
                 'panels': panel_data,
                 'ports': ports,
@@ -100,6 +102,62 @@ class DeviceTypePortLayoutView(generic.ObjectView):
             'device_count': Device.objects.filter(device_type=instance).count(),
             'can_edit': request.user.has_perm(EDIT_PERMISSION),
         }
+
+
+#
+# Fehlende Interfaces aus dem Device-Type anlegen
+#
+
+def _missing_templates(device):
+    existing = set(Interface.objects.filter(device=device).values_list('name', flat=True))
+    result = []
+    for tpl in InterfaceTemplate.objects.filter(device_type=device.device_type):
+        iface = tpl.instantiate(device=device)
+        if iface.name not in existing:
+            result.append(iface)
+    return result
+
+
+def missing_interface_names(device):
+    return [i.name for i in _missing_templates(device)]
+
+
+class DeviceSyncInterfacesView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    """Legt Interfaces an, die im Device-Type als Template existieren, auf dem Device aber fehlen.
+    Es wird nichts gelöscht oder umbenannt."""
+    permission_required = 'dcim.add_interface'
+    template_name = 'netbox_port_vlan_view/sync_interfaces.html'
+
+    def _device(self, request, pk):
+        return get_object_or_404(Device.objects.restrict(request.user, 'view'), pk=pk)
+
+    def get(self, request, pk):
+        device = self._device(request, pk)
+        return render(request, self.template_name, {
+            'object': device,
+            'missing': _missing_templates(device),
+            'return_url': reverse('dcim:device_portvlan', kwargs={'pk': device.pk}),
+        })
+
+    def post(self, request, pk):
+        device = self._device(request, pk)
+        missing = _missing_templates(device)
+        created, errors = [], []
+        with transaction.atomic():
+            for iface in missing:
+                try:
+                    iface.full_clean()
+                    iface.save()
+                    created.append(iface.name)
+                except Exception as e:  # noqa: BLE001 - Fehler pro Interface melden, Rest weiter anlegen
+                    errors.append(f'{iface.name}: {e}')
+        if created:
+            messages.success(request, f'{len(created)} Interfaces angelegt: {", ".join(created)}')
+        for err in errors:
+            messages.error(request, err)
+        if not created and not errors:
+            messages.info(request, 'Es fehlen keine Interfaces.')
+        return redirect(reverse('dcim:device_portvlan', kwargs={'pk': device.pk}))
 
 
 #

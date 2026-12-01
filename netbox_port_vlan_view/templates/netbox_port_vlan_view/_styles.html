@@ -22,6 +22,12 @@
     border: 3px solid #000; border-radius: 50%;
   }
   .pvv-swatch.pvv-trunk::before { border-width: 1.5px; height: 80%; }
+  .pvv-led {
+    position: absolute; top: 7%; left: 7%; height: 26%; min-height: 5px; max-height: 14px; aspect-ratio: 1;
+    border-radius: 50%; background: #2ee66b; border: 1px solid #0b5d24; z-index: 2; pointer-events: none; display: none;
+  }
+  .pvv-port.pvv-up .pvv-led { display: block; }
+  .pvv-swatch .pvv-led { display: block; height: 55%; top: 22%; left: 22%; }
   .pvv-port.pvv-dim { opacity: .25; }
   .pvv-port.pvv-missing { background: transparent !important; border: 2px dashed #6c757d; cursor: default; }
   .pvv-tooltip {

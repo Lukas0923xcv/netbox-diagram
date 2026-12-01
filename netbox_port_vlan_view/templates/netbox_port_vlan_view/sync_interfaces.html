@@ -1,0 +1,40 @@
+{% extends 'generic/_base.html' %}
+
+{% block title %}Interfaces aus Device-Type anlegen{% endblock %}
+
+{% block subtitle %}
+  <div class="text-secondary">{{ object }} · {{ object.device_type }}</div>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2 class="card-header">Vorschau</h2>
+  <div class="card-body">
+    {% if missing %}
+      <p>Diese Interfaces sind im Device-Type als Template definiert, fehlen aber auf <strong>{{ object }}</strong>. Sie werden neu angelegt. Bestehende Interfaces werden weder gelöscht noch geändert.</p>
+      <table class="table table-sm">
+        <thead><tr><th>Name</th><th>Label</th><th>Typ</th><th>Aktiviert</th><th>Mgmt only</th></tr></thead>
+        <tbody>
+          {% for i in missing %}
+            <tr>
+              <td>{{ i.name }}</td>
+              <td>{{ i.label|default:"—" }}</td>
+              <td>{{ i.get_type_display }}</td>
+              <td>{% if i.enabled %}<i class="mdi mdi-check-bold text-success"></i>{% else %}<i class="mdi mdi-close-thick text-danger"></i>{% endif %}</td>
+              <td>{% if i.mgmt_only %}<i class="mdi mdi-check-bold text-success"></i>{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form method="post" class="d-flex gap-2">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary"><i class="mdi mdi-plus-thick"></i> {{ missing|length }} Interfaces anlegen</button>
+        <a href="{{ return_url }}" class="btn btn-outline-secondary">Abbrechen</a>
+      </form>
+    {% else %}
+      <p class="mb-3">Alle Interfaces aus dem Device-Type sind auf diesem Device bereits vorhanden.</p>
+      <a href="{{ return_url }}" class="btn btn-outline-secondary">Zurück</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
