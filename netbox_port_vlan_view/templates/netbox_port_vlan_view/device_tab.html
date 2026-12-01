@@ -3,6 +3,17 @@
 {% block content %}
 {% include 'netbox_port_vlan_view/_styles.html' %}
 
+{% if missing_interfaces %}
+  <div class="alert alert-warning d-flex justify-content-between align-items-center">
+    <div>{{ missing_interfaces|length }} Interface{{ missing_interfaces|length|pluralize }} aus dem Device-Type fehlen auf diesem Device: {{ missing_interfaces|join:", " }}</div>
+    {% if can_add_interfaces %}
+      <a class="btn btn-sm btn-warning ms-3 text-nowrap" href="{% url 'plugins:netbox_port_vlan_view:device_sync_interfaces' pk=object.pk %}">
+        <i class="mdi mdi-plus-thick"></i> Fehlende Interfaces anlegen
+      </a>
+    {% endif %}
+  </div>
+{% endif %}
+
 {% if not panels %}
   <div class="card">
     <div class="card-body">

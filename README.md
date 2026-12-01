@@ -8,12 +8,14 @@ Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
 
 - Neuer Tab **Port VLANs** auf jedem Device
 - **Farbübersicht**: Access-Ports werden in der Farbe ihres VLANs gefüllt. **O = Trunk** (Mode `tagged` oder `tagged-all`): weisser Port mit schwarzem Ring. Schwarz bedeutet, dass kein VLAN gesetzt ist.
+- **Grüne LED** oben links = Port aktiviert und verbunden.
 - **X = Port nicht aktiv**: schwarzes X = nicht verbunden (kein Kabel und nicht «als verbunden markiert»), rotes X = deaktiviert. Die VLAN-Farbe bleibt darunter sichtbar.
 - **VLAN-Filter**: Wählt man ein VLAN aus, werden alle Ports in diesem VLAN hervorgehoben (gefüllt = untagged, mit O = tagged). Alle anderen Ports werden ausgegraut. Der Filter steht auch in der URL (`?vlan=<id>`), so lässt sich die Ansicht als Link teilen.
 - Tooltip pro Port mit Mode, Untagged-VLAN, Tagged-VLANs und Status. Ein Klick öffnet das Interface.
 - Tabelle mit allen VLANs auf dem Gerät und der Anzahl untagged/tagged Ports. Ein Klick auf eine Zeile setzt den Filter.
 - **Tab «Port Layout» am Device-Type**: zeigt das hinterlegte Layout und wie viele Devices es nutzen. Das Layout gilt automatisch für alle Devices dieses Typs.
 - **SVG mit Port-Quadraten**: Enthält ein hochgeladenes SVG `<rect data-port="N">` oder `<rect data-interface="Name">`, werden die Ports automatisch platziert (inkl. Grösse). Beispiel: `examples/usw-flex-2.5g-5-ports.svg`
+- **Fehlende Interfaces anlegen**: Fehlen auf einem Device Interfaces, die im Device-Type als Template definiert sind (z. B. weil der Device-Type nachträglich gesetzt wurde), zeigt der Tab einen Hinweis mit Button. Nach einer Vorschau werden nur die fehlenden Interfaces angelegt, nichts wird gelöscht oder umbenannt. Braucht die Berechtigung `dcim.add_interface`. Die Änderungen landen normal im Changelog und lösen Events/Webhooks aus.
 - **Klick-Editor** pro Device-Type und Seite: Bild hochladen (SVG, PNG, JPG, WebP) oder das Front-/Rear-Bild des Device-Types verwenden, dann die Ports der Reihe nach anklicken. Die Positionen gelten für alle Devices dieses Typs.
 
 Die Zuordnung läuft über den Interface-Namen oder über die Position: `data-port="3"` bzw. `#3` ist das 3. physische Interface des Devices in NetBox-Reihenfolge (virtuelle und WLAN-Interfaces werden nicht gezählt). Mit `#N` funktioniert ein Layout auch dann, wenn die Interfaces auf verschiedenen Devices unterschiedlich heissen.
