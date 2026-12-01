@@ -22,12 +22,19 @@
     border: 3px solid #000; border-radius: 50%;
   }
   .pvv-swatch.pvv-trunk::before { border-width: 1.5px; height: 80%; }
+  /* Port-LEDs oben: links Link (grün), rechts PoE (orange), aus = grau */
   .pvv-led {
-    position: absolute; top: 7%; left: 7%; height: 26%; min-height: 5px; max-height: 14px; aspect-ratio: 1;
-    border-radius: 50%; background: #2ee66b; border: 1px solid #0b5d24; z-index: 2; pointer-events: none; display: none;
+    position: absolute; top: 6%; width: 24%; height: 12%; min-width: 6px; min-height: 3px; max-height: 7px;
+    box-sizing: border-box; border: 1px solid #111; border-radius: 1px; background: #4a4d50;
+    z-index: 2; pointer-events: none;
   }
-  .pvv-port.pvv-up .pvv-led { display: block; }
-  .pvv-swatch .pvv-led { display: block; height: 55%; top: 22%; left: 22%; }
+  .pvv-led.pvv-led-link { left: 8%; }
+  .pvv-led.pvv-led-poe { right: 8%; }
+  .pvv-port.pvv-up .pvv-led-link { background: #3dff7a; border-color: #0b5d24; }
+  .pvv-port.pvv-poe .pvv-led-poe { background: #ffa726; border-color: #7a4300; }
+  .pvv-swatch .pvv-led { top: 15%; height: 30%; width: 40%; min-height: 0; }
+  .pvv-swatch.pvv-up .pvv-led-link { background: #3dff7a; border-color: #0b5d24; }
+  .pvv-swatch.pvv-poe .pvv-led-poe { background: #ffa726; border-color: #7a4300; }
   .pvv-port.pvv-dim { opacity: .25; }
   .pvv-port.pvv-missing { background: transparent !important; border: 2px dashed #6c757d; cursor: default; }
   .pvv-tooltip {

@@ -61,6 +61,7 @@ def interface_data(interfaces):
             'svlan': svlan,
             'tagged': tagged,
             'tagged_all': iface.mode == 'tagged-all',
+            'poe': iface.poe_mode or '',
         }
     vlan_list = sorted(vlans.values(), key=lambda v: (v['vid'], v['name']))
     return ports, vlan_list
