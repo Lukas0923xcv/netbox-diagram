@@ -1,0 +1,123 @@
+{% extends 'generic/_base.html' %}
+
+{% block title %}Port-Layout: {{ device_type }}{% endblock %}
+
+{% block subtitle %}
+  <div class="text-secondary">
+    {{ device_type.manufacturer }} {{ device_type.model }}{% if device %} · Interfaces von {{ device }}{% endif %}
+  </div>
+{% endblock %}
+
+{% block control-buttons %}
+  <a href="{{ return_url }}" class="btn btn-outline-secondary"><i class="mdi mdi-arrow-left"></i> Zurück</a>
+{% endblock %}
+
+{% block tabs %}
+  <ul class="nav nav-tabs">
+    {% for value, label in faces %}
+      <li class="nav-item">
+        <a class="nav-link{% if value == face %} active{% endif %}" href="?face={{ value }}{% if device %}&device={{ device.pk }}{% endif %}">{{ label }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+{% endblock %}
+
+{% block content %}
+{% include 'netbox_port_vlan_view/_styles.html' %}
+
+<div class="card">
+  <h2 class="card-header">Bild</h2>
+  <div class="card-body">
+    <form method="post" enctype="multipart/form-data" class="row g-2 align-items-center">
+      {% csrf_token %}
+      <div class="col-auto">
+        <input type="file" name="image" accept=".svg,.png,.jpg,.jpeg,.webp,.gif" class="form-control form-control-sm">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-primary btn-sm"><i class="mdi mdi-upload"></i> {% if panel %}Bild ersetzen{% else %}Hochladen{% endif %}</button>
+      </div>
+      {% if dt_has_image %}
+        <div class="col-auto">
+          <button type="submit" name="use_devicetype_image" value="1" class="btn btn-outline-primary btn-sm">
+            <i class="mdi mdi-image"></i> Bild des Device-Types verwenden
+          </button>
+        </div>
+      {% endif %}
+      <div class="col small text-muted">SVG, PNG, JPG oder WebP. Bestehende Port-Positionen bleiben beim Ersetzen erhalten (in % gespeichert).</div>
+      {% if form.errors %}<div class="col-12 text-danger">{{ form.errors }}</div>{% endif %}
+    </form>
+    {% if panel %}
+      <form method="post" action="{% url 'plugins:netbox_port_vlan_view:panel_delete' pk=panel.pk %}" class="mt-2"
+            onsubmit="return confirm('Panel inkl. aller Port-Positionen löschen?');">
+        {% csrf_token %}
+        <input type="hidden" name="return_url" value="{{ return_url }}">
+        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="mdi mdi-trash-can-outline"></i> Panel löschen</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if editor_data.panel %}
+<div class="row pvv-editor">
+  <div class="col-12 col-xl-9">
+    <div class="card">
+      <h2 class="card-header">Ports platzieren</h2>
+      <div class="card-body">
+        <p class="small text-muted">
+          Interface rechts auswählen und auf die Stelle im Bild klicken. Danach springt die Auswahl automatisch zum nächsten Interface.
+          Marker lassen sich ziehen. <kbd>Entf</kbd> entfernt den ausgewählten Marker, Pfeiltasten verschieben ihn fein.
+        </p>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="small">Zoom</span>
+          <div class="btn-group btn-group-sm" id="pvv-zoom">
+            <button type="button" class="btn btn-outline-secondary active" data-zoom="100">100%</button>
+            <button type="button" class="btn btn-outline-secondary" data-zoom="150">150%</button>
+            <button type="button" class="btn btn-outline-secondary" data-zoom="200">200%</button>
+            <button type="button" class="btn btn-outline-secondary" data-zoom="300">300%</button>
+          </div>
+        </div>
+        <div style="overflow-x: auto; padding-bottom: 14px;">
+          <div class="pvv-stage" id="pvv-stage">
+            <img src="{{ editor_data.panel.image_url }}" alt="Panel" draggable="false">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-xl-3">
+    <div class="card">
+      <h2 class="card-header">Einstellungen</h2>
+      <div class="card-body">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small" for="pvv-w">Breite (%)</label>
+            <input type="number" step="0.1" min="0.2" max="50" id="pvv-w" class="form-control form-control-sm">
+          </div>
+          <div class="col-6">
+            <label class="form-label small" for="pvv-h">Höhe (%)</label>
+            <input type="number" step="0.1" min="0.2" max="100" id="pvv-h" class="form-control form-control-sm">
+          </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-success btn-sm" id="pvv-save"><i class="mdi mdi-content-save"></i> Speichern</button>
+          <button class="btn btn-outline-danger btn-sm" id="pvv-remove">Marker entfernen</button>
+          <button class="btn btn-outline-danger btn-sm" id="pvv-clear">Alle entfernen</button>
+        </div>
+        <div class="small mt-2" id="pvv-status"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 class="card-header">Interfaces <span class="badge text-bg-secondary" id="pvv-count"></span></h2>
+      <div class="card-body p-2">
+        <input type="text" id="pvv-add" class="form-control form-control-sm mb-2" placeholder="Weiterer Name + Enter">
+        <div class="list-group pvv-iflist" id="pvv-iflist"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{{ editor_data|json_script:"pvv-editor-data" }}
+{% include 'netbox_port_vlan_view/_editor_js.html' %}
+{% elif panel %}
+  <div class="alert alert-warning">Dieses Panel hat kein Bild. Bitte ein Bild hochladen.</div>
+{% endif %}
+{% endblock content %}

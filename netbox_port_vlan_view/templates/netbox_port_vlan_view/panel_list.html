@@ -1,0 +1,32 @@
+{% extends 'generic/_base.html' %}
+
+{% block title %}Port VLAN Panels{% endblock %}
+
+{% block content %}
+<div class="card">
+  <table class="table table-hover mb-0">
+    <thead>
+      <tr><th>Device-Type</th><th>Seite</th><th>Bild</th><th class="text-end">Platzierte Ports</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for panel in panels %}
+        <tr>
+          <td><a href="{{ panel.device_type.get_absolute_url }}">{{ panel.device_type.manufacturer }} {{ panel.device_type.model }}</a></td>
+          <td>{{ panel.get_face_display }}</td>
+          <td>{% if panel.image %}eigenes Bild{% else %}Bild des Device-Types{% endif %}</td>
+          <td class="text-end">{{ panel.positions.all|length }}</td>
+          <td class="text-end">
+            {% if can_edit %}
+              <a class="btn btn-sm btn-outline-secondary" href="{% url 'plugins:netbox_port_vlan_view:panel_editor' pk=panel.device_type.pk %}?face={{ panel.face }}">
+                <i class="mdi mdi-pencil"></i> Bearbeiten
+              </a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" class="text-muted">Noch keine Panels. Einrichten über den Tab «Port VLANs» auf einem Device.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

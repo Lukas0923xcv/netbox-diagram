@@ -1,0 +1,177 @@
+<script>
+(function () {
+  const data = JSON.parse(document.getElementById('pvv-data').textContent);
+  const select = document.getElementById('pvv-vlan');
+  const legend = document.getElementById('pvv-legend');
+  const tooltip = document.getElementById('pvv-tooltip');
+  const vlanTable = document.getElementById('pvv-vlan-table');
+  const vlanById = Object.fromEntries(data.vlans.map(v => [String(v.id), v]));
+  const markers = [];
+
+  function el(tag, attrs, text) {
+    const e = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  const vlanLabel = v => `${v.vid} – ${v.name}`;
+
+  // Wie ist ein Port in einem VLAN? 'untagged' | 'tagged' | null
+  function membership(port, vlanId) {
+    if (port.untagged && String(port.untagged.id) === vlanId) return 'untagged';
+    if (port.svlan && String(port.svlan.id) === vlanId) return 'untagged';
+    if (port.tagged_all && port.mode) return 'tagged';
+    if (port.tagged.some(v => String(v.id) === vlanId)) return 'tagged';
+    return null;
+  }
+
+  // Zähler pro VLAN
+  const counts = {};
+  data.vlans.forEach(v => counts[v.id] = {untagged: 0, tagged: 0});
+  Object.values(data.ports).forEach(p => {
+    data.vlans.forEach(v => {
+      const m = membership(p, String(v.id));
+      if (m) counts[v.id][m]++;
+    });
+  });
+
+  // VLAN-Auswahl
+  select.appendChild(el('option', {value: ''}, 'Alle VLANs (Farbübersicht)'));
+  data.vlans.forEach(v => {
+    select.appendChild(el('option', {value: String(v.id)}, `${vlanLabel(v)}  (${counts[v.id].untagged} untagged, ${counts[v.id].tagged} tagged)`));
+  });
+  if (vlanById[data.selected_vlan]) select.value = data.selected_vlan;
+
+  // VLAN-Tabelle
+  data.vlans.forEach(v => {
+    const tr = el('tr', {'class': 'pvv-vlan-row', 'data-vlan': String(v.id)});
+    const td1 = el('td');
+    const sw = el('span', {'class': 'pvv-swatch'});
+    sw.style.background = v.color;
+    td1.appendChild(sw);
+    td1.appendChild(document.createTextNode(v.vid));
+    const td2 = el('td');
+    const a = el('a', {href: v.url}, v.name);
+    a.addEventListener('click', e => e.stopPropagation());
+    td2.appendChild(a);
+    tr.append(td1, td2, el('td', {'class': 'text-end'}, counts[v.id].untagged), el('td', {'class': 'text-end'}, counts[v.id].tagged));
+    tr.addEventListener('click', () => {
+      select.value = select.value === String(v.id) ? '' : String(v.id);
+      update();
+    });
+    vlanTable.appendChild(tr);
+  });
+  if (!data.vlans.length) {
+    const tr = el('tr');
+    tr.appendChild(el('td', {colspan: 4, 'class': 'text-muted'}, 'Keine VLANs auf den Interfaces zugewiesen.'));
+    vlanTable.appendChild(tr);
+  }
+
+  // Marker erzeugen
+  data.panels.forEach(panel => {
+    const stage = document.querySelector(`.pvv-stage[data-panel="${panel.id}"]`);
+    panel.positions.forEach(pos => {
+      const port = data.ports[pos.name];
+      const m = el('div', {'class': 'pvv-port'});
+      Object.assign(m.style, {
+        left: pos.x + '%', top: pos.y + '%',
+        width: panel.port_width + '%', height: panel.port_height + '%',
+      });
+      if (port) {
+        m.addEventListener('click', () => { window.location = port.url; });
+      } else {
+        m.classList.add('pvv-missing');
+      }
+      m.addEventListener('mousemove', e => showTip(e, pos.name, port));
+      m.addEventListener('mouseleave', () => tooltip.style.display = 'none');
+      stage.appendChild(m);
+      markers.push({m, port});
+    });
+  });
+
+  function showTip(e, name, port) {
+    tooltip.replaceChildren();
+    tooltip.appendChild(el('strong', {}, name));
+    if (!port) {
+      tooltip.appendChild(el('div', {}, 'Interface existiert auf diesem Gerät nicht'));
+    } else {
+      if (port.description) tooltip.appendChild(el('div', {'class': 'fst-italic'}, port.description));
+      const modes = {'access': 'Access', 'tagged': 'Tagged', 'tagged-all': 'Tagged (All)', 'q-in-q': 'Q-in-Q'};
+      tooltip.appendChild(el('div', {}, 'Mode: ' + (modes[port.mode] || 'kein 802.1Q-Mode')));
+      if (port.untagged) tooltip.appendChild(el('div', {}, 'Untagged: ' + vlanLabel(port.untagged)));
+      if (port.svlan) tooltip.appendChild(el('div', {}, 'S-VLAN: ' + vlanLabel(port.svlan)));
+      if (port.tagged_all) tooltip.appendChild(el('div', {}, 'Tagged: alle VLANs'));
+      else if (port.tagged.length) tooltip.appendChild(el('div', {}, 'Tagged: ' + port.tagged.map(v => v.vid).join(', ')));
+      const state = [port.enabled ? 'aktiv' : 'deaktiviert', port.connected ? 'verbunden' : 'nicht verbunden'];
+      tooltip.appendChild(el('div', {'class': 'text-secondary'}, state.join(', ')));
+    }
+    tooltip.style.display = 'block';
+    const x = Math.min(e.clientX + 14, window.innerWidth - tooltip.offsetWidth - 8);
+    const y = Math.min(e.clientY + 14, window.innerHeight - tooltip.offsetHeight - 8);
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  }
+
+  function swatch(color, tagged) {
+    const s = el('span', {'class': 'pvv-swatch' + (tagged ? ' pvv-tagged' : '')});
+    s.style.background = color;
+    if (tagged) s.style.backgroundColor = color;
+    return s;
+  }
+
+  function setLegend(items) {
+    legend.replaceChildren();
+    items.forEach(([color, tagged, text]) => {
+      const span = el('span', {'class': 'me-3 text-nowrap'});
+      span.appendChild(swatch(color, tagged));
+      span.appendChild(document.createTextNode(text));
+      legend.appendChild(span);
+    });
+  }
+
+  function update() {
+    const vlanId = select.value;
+    const url = new URL(window.location);
+    if (vlanId) url.searchParams.set('vlan', vlanId); else url.searchParams.delete('vlan');
+    history.replaceState(null, '', url);
+    vlanTable.querySelectorAll('tr').forEach(tr => tr.classList.toggle('table-active', tr.dataset.vlan === vlanId));
+
+    markers.forEach(({m, port}) => {
+      if (!port) return;
+      m.classList.remove('pvv-tagged', 'pvv-dim');
+      m.classList.toggle('pvv-disabled', !port.enabled);
+      m.classList.toggle('pvv-unconnected', !port.connected);
+      let color;
+      if (vlanId) {
+        const mem = membership(port, vlanId);
+        if (mem) {
+          color = vlanById[vlanId].color;
+          if (mem === 'tagged') m.classList.add('pvv-tagged');
+        } else {
+          color = '#adb5bd';
+          m.classList.add('pvv-dim');
+        }
+      } else {
+        const base = port.untagged || port.svlan;
+        color = base ? base.color : (port.tagged.length || port.tagged_all ? '#ffffff' : data.no_vlan_color);
+        if (port.mode === 'tagged' || port.mode === 'tagged-all') m.classList.add('pvv-tagged');
+      }
+      m.style.backgroundColor = color;
+    });
+
+    if (vlanId) {
+      const v = vlanById[vlanId];
+      setLegend([[v.color, false, 'untagged'], [v.color, true, 'tagged'], ['#adb5bd', false, 'nicht im VLAN']]);
+    } else {
+      setLegend([
+        ['#ffffff', true, 'Trunk (X), Farbe = Native VLAN'],
+        [data.no_vlan_color, false, 'kein VLAN'],
+        ['transparent', false, 'blass = nicht verbunden, rot gestrichelt = deaktiviert'],
+      ]);
+    }
+  }
+
+  select.addEventListener('change', update);
+  update();
+})();
+</script>

@@ -1,0 +1,48 @@
+<style>
+  .pvv-stage { position: relative; display: inline-block; width: 100%; line-height: 0; user-select: none; }
+  .pvv-stage img { width: 100%; height: auto; display: block; }
+  .pvv-port {
+    position: absolute; transform: translate(-50%, -50%);
+    border: 2px solid #000; border-radius: 2px; box-sizing: border-box;
+    cursor: pointer; transition: opacity .15s, box-shadow .15s;
+  }
+  .pvv-port:hover { box-shadow: 0 0 0 3px rgba(13, 110, 253, .8); z-index: 5; }
+  .pvv-port.pvv-tagged {
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 1.5px), #000 calc(50% - 1.5px), #000 calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+      linear-gradient(to bottom right, transparent calc(50% - 1.5px), #000 calc(50% - 1.5px), #000 calc(50% + 1.5px), transparent calc(50% + 1.5px));
+  }
+  .pvv-port.pvv-disabled { border-style: dashed; border-color: #dc3545; }
+  .pvv-port.pvv-dim { opacity: .25; }
+  .pvv-port.pvv-missing { background: transparent !important; border: 2px dashed #6c757d; cursor: default; }
+  .pvv-port.pvv-unconnected { opacity: .55; }
+  .pvv-port.pvv-dim.pvv-unconnected { opacity: .2; }
+  .pvv-tooltip {
+    position: fixed; z-index: 2000; pointer-events: none; display: none;
+    background: rgba(20, 20, 20, .95); color: #fff; padding: .5rem .7rem; border-radius: .3rem;
+    font-size: .8rem; line-height: 1.35; max-width: 340px;
+  }
+  .pvv-swatch {
+    display: inline-block; width: 1.1em; height: 1.1em; border: 1px solid #000;
+    border-radius: 2px; vertical-align: -0.2em; margin-right: .3em;
+  }
+  .pvv-swatch.pvv-tagged {
+    background-image:
+      linear-gradient(to top right, transparent calc(50% - 1px), #000 calc(50% - 1px), #000 calc(50% + 1px), transparent calc(50% + 1px)),
+      linear-gradient(to bottom right, transparent calc(50% - 1px), #000 calc(50% - 1px), #000 calc(50% + 1px), transparent calc(50% + 1px));
+  }
+  .pvv-vlan-row { cursor: pointer; }
+  .pvv-vlan-row.table-active td { font-weight: 600; }
+  /* Editor */
+  .pvv-editor .pvv-stage { cursor: crosshair; }
+  .pvv-editor .pvv-port { background: rgba(13, 110, 253, .35); border-color: #0d6efd; cursor: move; }
+  .pvv-editor .pvv-port.pvv-selected { background: rgba(255, 193, 7, .7); border-color: #b8860b; z-index: 6; }
+  .pvv-editor .pvv-port span {
+    position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+    font-size: 10px; line-height: 1; white-space: nowrap; color: #000; background: rgba(255,255,255,.85);
+    padding: 1px 2px; margin-top: 2px; pointer-events: none;
+  }
+  .pvv-iflist { max-height: 60vh; overflow-y: auto; }
+  .pvv-iflist .list-group-item { padding: .3rem .6rem; cursor: pointer; font-size: .85rem; }
+  .pvv-iflist .pvv-placed::after { content: " \2713"; color: #198754; font-weight: bold; }
+</style>

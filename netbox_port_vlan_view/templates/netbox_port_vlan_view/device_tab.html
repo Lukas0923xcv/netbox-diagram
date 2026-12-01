@@ -1,0 +1,78 @@
+{% extends 'dcim/device/base.html' %}
+
+{% block content %}
+{% include 'netbox_port_vlan_view/_styles.html' %}
+
+{% if not panels %}
+  <div class="card">
+    <div class="card-body">
+      <p class="mb-2">Für den Device-Type <strong>{{ object.device_type }}</strong> ist noch kein Panel-Bild hinterlegt.</p>
+      {% if can_edit %}
+        {% for value, label in faces %}
+          <a class="btn btn-primary btn-sm" href="{% url 'plugins:netbox_port_vlan_view:panel_editor' pk=object.device_type.pk %}?face={{ value }}&device={{ object.pk }}">
+            <i class="mdi mdi-image-plus"></i> {{ label }} einrichten
+          </a>
+        {% endfor %}
+      {% else %}
+        <p class="text-muted mb-0">Zum Einrichten braucht es die Berechtigung, Device-Types zu ändern.</p>
+      {% endif %}
+    </div>
+  </div>
+{% else %}
+  <div class="card">
+    <div class="card-body">
+      <div class="row g-2 align-items-center">
+        <div class="col-auto"><label for="pvv-vlan" class="col-form-label">VLAN</label></div>
+        <div class="col-auto">
+          <select id="pvv-vlan" class="form-select form-select-sm" style="min-width: 260px"></select>
+        </div>
+        <div class="col small text-muted" id="pvv-legend"></div>
+        {% if can_edit %}
+          <div class="col-auto">
+            {% for value, label in faces %}
+              <a class="btn btn-outline-secondary btn-sm" href="{% url 'plugins:netbox_port_vlan_view:panel_editor' pk=object.device_type.pk %}?face={{ value }}&device={{ object.pk }}">
+                <i class="mdi mdi-pencil"></i> Layout {{ label }}
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {% for panel in panels %}
+    <div class="card">
+      <h2 class="card-header">{{ panel.face_label }}</h2>
+      <div class="card-body">
+        <div class="pvv-stage" data-panel="{{ panel.id }}">
+          <img src="{{ panel.image_url }}" alt="{{ object.device_type }} {{ panel.face_label }}">
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+
+  <div class="row">
+    <div class="col-12 col-xl-6">
+      <div class="card">
+        <h2 class="card-header">VLANs auf diesem Gerät</h2>
+        <table class="table table-hover mb-0">
+          <thead><tr><th>VLAN</th><th>Name</th><th class="text-end">Untagged</th><th class="text-end">Tagged</th></tr></thead>
+          <tbody id="pvv-vlan-table"></tbody>
+        </table>
+      </div>
+    </div>
+    {% if unplaced %}
+      <div class="col-12 col-xl-6">
+        <div class="card">
+          <h2 class="card-header">Nicht platzierte Interfaces <span class="badge text-bg-secondary">{{ unplaced|length }}</span></h2>
+          <div class="card-body small">{{ unplaced|join:", " }}</div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="pvv-tooltip" id="pvv-tooltip"></div>
+  {{ view_data|json_script:"pvv-data" }}
+  {% include 'netbox_port_vlan_view/_view_js.html' %}
+{% endif %}
+{% endblock content %}

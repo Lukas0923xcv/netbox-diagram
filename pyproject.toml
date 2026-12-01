@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netbox-port-vlan-view"
+version = "0.1.0"
+description = "NetBox plugin: shows which port is in which VLAN on a picture of the device front/rear panel"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Lukas Dalloz" }]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["netbox_port_vlan_view*"]
+
+[tool.setuptools.package-data]
+netbox_port_vlan_view = ["templates/netbox_port_vlan_view/*.html"]
