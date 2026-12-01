@@ -79,7 +79,8 @@
         width: (pos.width ?? panel.port_width) + '%', height: (pos.height ?? panel.port_height) + '%',
       });
       if (port) {
-        m.appendChild(el('span', {'class': 'pvv-led'}));
+        m.appendChild(el('span', {'class': 'pvv-led pvv-led-link'}));
+        m.appendChild(el('span', {'class': 'pvv-led pvv-led-poe'}));
         m.addEventListener('click', () => { window.location = port.url; });
       } else {
         m.classList.add('pvv-missing');
@@ -105,6 +106,7 @@
       if (port.tagged_all) tooltip.appendChild(el('div', {}, 'Tagged: alle VLANs'));
       else if (port.tagged.length) tooltip.appendChild(el('div', {}, 'Tagged: ' + port.tagged.map(v => v.vid).join(', ')));
       const state = [port.enabled ? 'aktiv' : 'deaktiviert', port.connected ? 'verbunden' : 'nicht verbunden'];
+      if (port.poe) state.push('PoE ' + port.poe.toUpperCase());
       tooltip.appendChild(el('div', {'class': 'text-secondary'}, state.join(', ')));
     }
     tooltip.style.display = 'block';
@@ -125,7 +127,10 @@
     items.forEach(([bg, cls, text]) => {
       const span = el('span', {'class': 'me-3 text-nowrap'});
       const sw = swatch(bg, cls);
-      if (cls && cls.includes('pvv-led-demo')) sw.appendChild(el('span', {'class': 'pvv-led'}));
+      if (cls && cls.includes('pvv-led-demo')) {
+        sw.appendChild(el('span', {'class': 'pvv-led pvv-led-link'}));
+        sw.appendChild(el('span', {'class': 'pvv-led pvv-led-poe'}));
+      }
       span.appendChild(sw);
       span.appendChild(document.createTextNode(text));
       legend.appendChild(span);
@@ -145,6 +150,7 @@
       m.classList.toggle('pvv-disabled', !port.enabled);
       m.classList.toggle('pvv-inactive', !port.enabled || !port.connected);
       m.classList.toggle('pvv-up', port.enabled && port.connected);
+      m.classList.toggle('pvv-poe', !!port.poe && port.enabled);
       let color;
       if (vlanId) {
         const mem = membership(port, vlanId);
@@ -165,7 +171,7 @@
       m.style.backgroundColor = color;
     });
 
-    const inactive = [['#ffffff', 'pvv-led-demo', 'aktiv'], ['#ffffff', 'pvv-inactive', 'nicht verbunden'], ['#ffffff', 'pvv-inactive pvv-disabled', 'deaktiviert']];
+    const inactive = [['#ffffff', 'pvv-led-demo pvv-up', 'aktiv'], ['#ffffff', 'pvv-led-demo pvv-poe', 'PoE'], ['#ffffff', 'pvv-inactive', 'nicht verbunden'], ['#ffffff', 'pvv-inactive pvv-disabled', 'deaktiviert']];
     if (vlanId) {
       const v = vlanById[vlanId];
       setLegend([[v.color, '', 'untagged'], [v.color, 'pvv-trunk', 'tagged'], ['#adb5bd', '', 'nicht im VLAN'], ...inactive]);
