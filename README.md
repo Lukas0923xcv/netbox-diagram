@@ -7,11 +7,11 @@ Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
 ## Funktionen
 
 - Neuer Tab **Port VLANs** auf jedem Device
-- **Farbübersicht**: Jeder Port wird in der Farbe seines Untagged- oder Native-VLANs gefüllt. Trunks (Mode `tagged` / `tagged-all`) bekommen ein X. Schwarz bedeutet, dass kein VLAN gesetzt ist.
-- **VLAN-Filter**: Wählt man ein VLAN aus, werden alle Ports in diesem VLAN hervorgehoben (gefüllt = untagged, mit X = tagged). Alle anderen Ports werden ausgegraut. Der Filter steht auch in der URL (`?vlan=<id>`), so lässt sich die Ansicht als Link teilen.
+- **Farbübersicht**: Access-Ports werden in der Farbe ihres VLANs gefüllt. Trunks (Mode `tagged`) sind in Bänder geteilt: links das Native VLAN, daneben je ein Band pro getaggtem VLAN. `tagged-all` wird grau gestreift. Schwarz bedeutet, dass kein VLAN gesetzt ist.
+- **X = Port nicht aktiv**: schwarzes X = nicht verbunden (kein Kabel und nicht «als verbunden markiert»), rotes X = deaktiviert. Die VLAN-Farbe bleibt darunter sichtbar.
+- **VLAN-Filter**: Wählt man ein VLAN aus, werden alle Ports in diesem VLAN hervorgehoben (gefüllt = untagged, gestreift = tagged). Alle anderen Ports werden ausgegraut. Der Filter steht auch in der URL (`?vlan=<id>`), so lässt sich die Ansicht als Link teilen.
 - Tooltip pro Port mit Mode, Untagged-VLAN, Tagged-VLANs und Status. Ein Klick öffnet das Interface.
 - Tabelle mit allen VLANs auf dem Gerät und der Anzahl untagged/tagged Ports. Ein Klick auf eine Zeile setzt den Filter.
-- Deaktivierte Interfaces werden rot gestrichelt umrandet, nicht verbundene blass dargestellt.
 - **Tab «Port Layout» am Device-Type**: zeigt das hinterlegte Layout und wie viele Devices es nutzen. Das Layout gilt automatisch für alle Devices dieses Typs.
 - **SVG mit Port-Quadraten**: Enthält ein hochgeladenes SVG `<rect data-port="N">` oder `<rect data-interface="Name">`, werden die Ports automatisch platziert (inkl. Grösse). Beispiel: `examples/usw-flex-2.5g-5-ports.svg`
 - **Klick-Editor** pro Device-Type und Seite: Bild hochladen (SVG, PNG, JPG, WebP) oder das Front-/Rear-Bild des Device-Types verwenden, dann die Ports der Reihe nach anklicken. Die Positionen gelten für alle Devices dieses Typs.
@@ -100,7 +100,7 @@ Das Plugin bringt keine statischen Dateien mit, `collectstatic` ist nicht nötig
 
 | Einstellung | Standard | Beschreibung |
 |---|---|---|
-| `vlan_colors` | `{}` | Feste Farbe pro VLAN-ID. VLANs ohne Eintrag bekommen eine stabile Farbe aus der VLAN-ID. |
+| `vlan_colors` | `{}` | Feste Farbe pro VLAN-ID. VLANs ohne Eintrag bekommen eine feste Farbe aus einer Palette mit 23 Farben (VID modulo 23). |
 | `no_vlan_color` | `#111111` | Farbe für Ports ohne VLAN |
 | `default_port_width` | `3.0` | Startbreite eines Markers in % der Bildbreite |
 | `default_port_height` | `12.0` | Starthöhe eines Markers in % der Bildhöhe |

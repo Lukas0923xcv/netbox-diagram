@@ -1,5 +1,3 @@
-import colorsys
-
 from django.urls import reverse
 
 from netbox.plugins import get_plugin_config
@@ -7,15 +5,22 @@ from netbox.plugins import get_plugin_config
 PLUGIN = 'netbox_port_vlan_view'
 
 
+# 23 gut unterscheidbare Farben. 23 ist eine Primzahl, damit typische VIDs (1, 10, 20, 100, 200 ...)
+# auf verschiedene Farben fallen.
+PALETTE = [
+    '#7f7f7f', '#1f77b4', '#8c564b', '#e377c2', '#17becf', '#bcbd22', '#843c39', '#e6c229',
+    '#2ca02c', '#7b4173', '#ff7f0e', '#31a354', '#e6550d', '#6baed6', '#fd8d3c', '#756bb1',
+    '#d62728', '#00a087', '#c51b7d', '#4d4d4d', '#9467bd', '#a1d99b', '#3a3fbf',
+]
+
+
 def vlan_color(vid):
-    """Feste Farbe aus der Config, sonst eine stabile Farbe aus der VLAN-ID (Golden-Angle-Verteilung)."""
+    """Feste Farbe aus der Config, sonst eine stabile Farbe aus der Palette (VID modulo 23)."""
     colors = get_plugin_config(PLUGIN, 'vlan_colors') or {}
     color = colors.get(vid) or colors.get(str(vid))
     if color:
         return color
-    hue = (vid * 0.618033988749895) % 1
-    r, g, b = colorsys.hls_to_rgb(hue, 0.55, 0.65)
-    return '#{:02x}{:02x}{:02x}'.format(int(r * 255), int(g * 255), int(b * 255))
+    return PALETTE[vid % len(PALETTE)]
 
 
 def vlan_dict(vlan):
