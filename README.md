@@ -1,0 +1,113 @@
+# netbox-port-vlan-view
+
+NetBox-Plugin, das auf einem Bild der Front- oder Rückseite eines Geräts zeigt, welcher Port in welchem VLAN ist.
+
+Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
+
+## Funktionen
+
+- Neuer Tab **Port VLANs** auf jedem Device
+- **Farbübersicht**: Jeder Port wird in der Farbe seines Untagged- oder Native-VLANs gefüllt. Trunks (Mode `tagged` / `tagged-all`) bekommen ein X. Schwarz bedeutet, dass kein VLAN gesetzt ist.
+- **VLAN-Filter**: Wählt man ein VLAN aus, werden alle Ports in diesem VLAN hervorgehoben (gefüllt = untagged, mit X = tagged). Alle anderen Ports werden ausgegraut. Der Filter steht auch in der URL (`?vlan=<id>`), so lässt sich die Ansicht als Link teilen.
+- Tooltip pro Port mit Mode, Untagged-VLAN, Tagged-VLANs und Status. Ein Klick öffnet das Interface.
+- Tabelle mit allen VLANs auf dem Gerät und der Anzahl untagged/tagged Ports. Ein Klick auf eine Zeile setzt den Filter.
+- Deaktivierte Interfaces werden rot gestrichelt umrandet, nicht verbundene blass dargestellt.
+- **Klick-Editor** pro Device-Type und Seite: Bild hochladen (SVG, PNG, JPG, WebP) oder das Front-/Rear-Bild des Device-Types verwenden, dann die Ports der Reihe nach anklicken. Die Positionen gelten für alle Devices dieses Typs.
+
+Die Zuordnung läuft über den Interface-Namen. Wenn ein Device eines Typs anders benannte Interfaces hat, erscheinen diese unter «Nicht platzierte Interfaces».
+
+## Berechtigungen
+
+- Tab anzeigen: `dcim.view_device` und `dcim.view_interface`
+- Layout bearbeiten: `dcim.change_devicetype`
+
+Das Plugin hat keine eigenen Berechtigungen und keine REST-API.
+
+## Installation in netbox-docker
+
+Im netbox-docker-Verzeichnis:
+
+1. Plugin-Ordner kopieren, z. B. nach `./plugins/netbox-port-vlan-view/`
+
+2. `Dockerfile-Plugins` anlegen:
+
+   ```dockerfile
+   FROM netboxcommunity/netbox:v4.7.5
+
+   COPY ./plugins/netbox-port-vlan-view /opt/netbox-plugins/netbox-port-vlan-view
+   RUN /usr/local/bin/uv pip install /opt/netbox-plugins/netbox-port-vlan-view
+   ```
+
+   Wenn bereits ein `Dockerfile-Plugins` mit anderen Plugins existiert, nur die zwei Zeilen ergänzen. Falls euer Compose-File noch weitere Services mit dem NetBox-Image hat, dort ebenfalls `image: netbox:latest-plugins` setzen.
+
+3. `docker-compose.override.yml`:
+
+   ```yaml
+   services:
+     netbox:
+       image: netbox:latest-plugins
+       pull_policy: never
+       build:
+         context: .
+         dockerfile: Dockerfile-Plugins
+     netbox-worker:
+       image: netbox:latest-plugins
+       pull_policy: never
+   ```
+
+4. `configuration/plugins.py`:
+
+   ```python
+   PLUGINS = ["netbox_port_vlan_view"]
+
+   PLUGINS_CONFIG = {
+       "netbox_port_vlan_view": {
+           # optional: feste Farben pro VLAN-ID
+           "vlan_colors": {
+               10: "#2e9e44",
+               20: "#f0d78c",
+               30: "#e8322e",
+               99: "#b300ff",
+           },
+       },
+   }
+   ```
+
+5. Bauen und starten:
+
+   ```bash
+   docker compose build --no-cache
+   docker compose up -d
+   ```
+
+   Die Migration läuft beim Start von netbox-docker automatisch. Prüfen lässt sie sich mit:
+
+   ```bash
+   docker compose exec netbox /opt/netbox/netbox/manage.py showmigrations netbox_port_vlan_view
+   ```
+
+Das Plugin bringt keine statischen Dateien mit, `collectstatic` ist nicht nötig. Hochgeladene Bilder landen im Media-Volume unter `port-vlan-view/`.
+
+## Konfiguration
+
+| Einstellung | Standard | Beschreibung |
+|---|---|---|
+| `vlan_colors` | `{}` | Feste Farbe pro VLAN-ID. VLANs ohne Eintrag bekommen eine stabile Farbe aus der VLAN-ID. |
+| `no_vlan_color` | `#111111` | Farbe für Ports ohne VLAN |
+| `default_port_width` | `3.0` | Startbreite eines Markers in % der Bildbreite |
+| `default_port_height` | `12.0` | Starthöhe eines Markers in % der Bildhöhe |
+
+## Bedienung
+
+1. Device öffnen, Tab **Port VLANs**, **Front einrichten** klicken
+2. Bild hochladen oder «Bild des Device-Types verwenden»
+3. Breite/Höhe der Marker ungefähr auf die Portgrösse einstellen
+4. Das erste Interface ist bereits ausgewählt. Auf den Port im Bild klicken, danach springt die Auswahl zum nächsten Interface.
+5. Mit Zoom (bis 300%) lassen sich kleine Ports genau treffen. Marker können gezogen werden, die Pfeiltasten verschieben sie um 0.1% (mit Shift um 1%), `Entf` entfernt einen Marker.
+6. **Speichern**
+
+Ein Tipp für SVGs: Ein Bild mit wenig Rand um das Gerät herum macht die Prozentwerte genauer und die Ansicht grösser.
+
+## Hinweis zu SVG
+
+SVG-Dateien werden im Plugin nur per `<img>` angezeigt, dort führt der Browser keine Skripte aus. Öffnet jemand die Datei direkt über `/media/...`, gilt das nicht. Deshalb sollten nur vertrauenswürdige Benutzer `dcim.change_devicetype` haben, was in der Regel ohnehin der Fall ist.

@@ -1,0 +1,10 @@
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path('', views.PanelListView.as_view(), name='panel_list'),
+    path('device-types/<int:pk>/editor/', views.PanelEditorView.as_view(), name='panel_editor'),
+    path('panels/<int:pk>/positions/', views.PanelPositionsView.as_view(), name='panel_positions'),
+    path('panels/<int:pk>/delete/', views.PanelDeleteView.as_view(), name='panel_delete'),
+]

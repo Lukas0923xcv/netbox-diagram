@@ -1,0 +1,180 @@
+<script>
+(function () {
+  const data = JSON.parse(document.getElementById('pvv-editor-data').textContent);
+  const panel = data.panel;
+  const stage = document.getElementById('pvv-stage');
+  const list = document.getElementById('pvv-iflist');
+  const wInput = document.getElementById('pvv-w');
+  const hInput = document.getElementById('pvv-h');
+  const status = document.getElementById('pvv-status');
+  const count = document.getElementById('pvv-count');
+  const csrf = document.querySelector('input[name=csrfmiddlewaretoken]').value;
+
+  const positions = new Map(panel.positions.map(p => [p.name, {x: p.x, y: p.y}]));
+  let names = data.interfaces.slice();
+  let selected = names.find(n => !positions.has(n)) || names[0] || null;
+  let dirty = false;
+  const markers = new Map();
+
+  wInput.value = panel.port_width;
+  hInput.value = panel.port_height;
+
+  function setDirty(v) {
+    dirty = v;
+    status.textContent = v ? 'Ungespeicherte Änderungen' : '';
+    status.className = 'small mt-2 ' + (v ? 'text-warning' : '');
+  }
+
+  function renderList() {
+    list.replaceChildren();
+    names.forEach(n => {
+      const a = document.createElement('a');
+      a.className = 'list-group-item list-group-item-action' + (n === selected ? ' active' : '') + (positions.has(n) ? ' pvv-placed' : '');
+      a.textContent = n;
+      a.addEventListener('click', () => select(n));
+      list.appendChild(a);
+    });
+    count.textContent = `${[...positions.keys()].filter(n => names.includes(n)).length}/${names.length}`;
+    const act = list.querySelector('.active');
+    if (act) act.scrollIntoView({block: 'nearest'});
+  }
+
+  function renderMarkers() {
+    markers.forEach(m => m.remove());
+    markers.clear();
+    positions.forEach((pos, name) => {
+      const m = document.createElement('div');
+      m.className = 'pvv-port' + (name === selected ? ' pvv-selected' : '');
+      Object.assign(m.style, {
+        left: pos.x + '%', top: pos.y + '%',
+        width: wInput.value + '%', height: hInput.value + '%',
+      });
+      const label = document.createElement('span');
+      const num = name.match(/(\d+)$/);
+      label.textContent = num ? num[1] : name;
+      m.title = name;
+      m.appendChild(label);
+      m.addEventListener('mousedown', e => startDrag(e, name));
+      stage.appendChild(m);
+      markers.set(name, m);
+    });
+  }
+
+  function render() { renderList(); renderMarkers(); }
+
+  function select(name) { selected = name; render(); }
+
+  function pointToPercent(e) {
+    const r = stage.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)),
+      y: Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100)),
+    };
+  }
+
+  // Klick ins Bild: ausgewähltes Interface platzieren, dann zum nächsten freien springen
+  stage.addEventListener('click', e => {
+    if (e.target.closest('.pvv-port') || !selected) return;
+    const p = pointToPercent(e);
+    positions.set(selected, {x: +p.x.toFixed(2), y: +p.y.toFixed(2)});
+    const idx = names.indexOf(selected);
+    const next = names.slice(idx + 1).find(n => !positions.has(n));
+    if (next) selected = next;
+    setDirty(true);
+    render();
+  });
+
+  function startDrag(e, name) {
+    e.preventDefault();
+    e.stopPropagation();
+    select(name);
+    let moved = false;
+    const onMove = ev => {
+      moved = true;
+      const p = pointToPercent(ev);
+      positions.set(name, {x: +p.x.toFixed(2), y: +p.y.toFixed(2)});
+      const m = markers.get(name);
+      m.style.left = p.x + '%';
+      m.style.top = p.y + '%';
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      if (moved) setDirty(true);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    if (!selected || !positions.has(selected)) return;
+    const pos = positions.get(selected);
+    const step = e.shiftKey ? 1 : 0.1;
+    const moves = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]};
+    if (moves[e.key]) {
+      pos.x = +Math.max(0, Math.min(100, pos.x + moves[e.key][0])).toFixed(2);
+      pos.y = +Math.max(0, Math.min(100, pos.y + moves[e.key][1])).toFixed(2);
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      positions.delete(selected);
+    } else {
+      return;
+    }
+    e.preventDefault();
+    setDirty(true);
+    render();
+  });
+
+  [wInput, hInput].forEach(i => i.addEventListener('input', () => { setDirty(true); renderMarkers(); }));
+
+  document.getElementById('pvv-remove').addEventListener('click', () => {
+    if (selected && positions.delete(selected)) { setDirty(true); render(); }
+  });
+  document.getElementById('pvv-clear').addEventListener('click', () => {
+    if (positions.size && confirm('Alle Marker entfernen?')) { positions.clear(); setDirty(true); render(); }
+  });
+
+  document.getElementById('pvv-add').addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const n = e.target.value.trim();
+    if (n && !names.includes(n)) names.push(n);
+    if (n) { e.target.value = ''; select(n); }
+  });
+
+  document.getElementById('pvv-save').addEventListener('click', async () => {
+    const body = {
+      port_width: parseFloat(wInput.value) || data.default_port_width,
+      port_height: parseFloat(hInput.value) || data.default_port_height,
+      positions: [...positions].map(([name, p]) => ({name, x: p.x, y: p.y})),
+    };
+    status.textContent = 'Speichere …';
+    try {
+      const r = await fetch(panel.save_url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+        body: JSON.stringify(body),
+      });
+      if (!r.ok) throw new Error(r.status + ' ' + (await r.text()));
+      const res = await r.json();
+      setDirty(false);
+      status.textContent = `${res.saved} Positionen gespeichert`;
+      status.className = 'small mt-2 text-success';
+    } catch (err) {
+      status.textContent = 'Fehler: ' + err.message;
+      status.className = 'small mt-2 text-danger';
+    }
+  });
+
+  document.querySelectorAll('#pvv-zoom button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#pvv-zoom button').forEach(x => x.classList.toggle('active', x === b));
+    stage.style.width = b.dataset.zoom + '%';
+    const act = markers.get(selected);
+    if (act) act.scrollIntoView({block: 'nearest', inline: 'center'});
+  }));
+
+  window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  render();
+})();
+</script>
