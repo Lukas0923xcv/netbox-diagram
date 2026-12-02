@@ -122,12 +122,14 @@ def _refresh_script(device):
         return None
     if tag and not device.tags.filter(slug=tag).exists():
         return None
-    from extras.scripts import get_module_and_script
+    from extras.models import Script
     module_name, class_name = ref.rsplit('.', 1)
-    try:
-        return get_module_and_script(module_name, class_name)[1]
-    except Exception:  # noqa: BLE001 - Modul nicht hochgeladen oder umbenannt
-        return None
+    scripts = Script.objects.filter(name=class_name).select_related('module')
+    # Bevorzugt das Modul mit genau diesem Dateinamen, sonst jedes Modul mit dieser Klasse
+    # (der Browser benennt doppelte Downloads um, z. B. "unifi_switch_sync (2).py")
+    exact = [s for s in scripts if s.module.python_name == module_name]
+    found = exact or list(scripts)
+    return found[0] if found else None
 
 
 class DeviceRefreshView(LoginRequiredMixin, View):
