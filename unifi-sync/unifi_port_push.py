@@ -46,21 +46,70 @@ class UniFiError(Exception):
 
 
 class UniFiClient:
+    """
+    Login-Session wird im NetBox-Cache (Redis) gehalten und von allen Jobs wiederverwendet.
+    Sonst meldet sich jeder Job neu an, und UniFi OS sperrt nach einigen Logins (HTTP 429).
+    """
+    CACHE_KEY = 'unifi_port_push_session'
+    CACHE_TTL = 3600
+
     def __init__(self, url, user, password, site, timeout):
         self.base = url.rstrip('/')
         self.site = site
         self.timeout = timeout
+        self.user = user
+        self.password = password
         self.csrf = None
+        self.jar = http.cookiejar.CookieJar()
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE  # selbstsigniertes Zertifikat auf UniFi OS Server
         self.opener = urllib.request.build_opener(
-            urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()),
+            urllib.request.HTTPCookieProcessor(self.jar),
             urllib.request.HTTPSHandler(context=ctx),
         )
-        self._request('POST', '/api/auth/login', {'username': user, 'password': password, 'remember': False})
+        cached = self._cache_get()
+        if cached and cached.get('base') == self.base and cached.get('user') == user:
+            for c in cached.get('cookies', []):
+                self.jar.set_cookie(c)
+            self.csrf = cached.get('csrf')
+        else:
+            self.login()
 
-    def _request(self, method, path, body=None):
+    # Cache ist optional: ohne Django-Cache meldet sich der Client einfach jedes Mal an
+    def _cache_get(self):
+        try:
+            from django.core.cache import cache
+            return cache.get(self.CACHE_KEY)
+        except Exception:
+            return None
+
+    def _cache_set(self, clear=False):
+        try:
+            from django.core.cache import cache
+            if clear:
+                cache.delete(self.CACHE_KEY)
+            else:
+                cache.set(self.CACHE_KEY, {'base': self.base, 'user': self.user, 'csrf': self.csrf,
+                                           'cookies': list(self.jar)}, self.CACHE_TTL)
+        except Exception:
+            pass
+
+    def login(self):
+        self.jar.clear()
+        self.csrf = None
+        self._cache_set(clear=True)
+        try:
+            self._request('POST', '/api/auth/login',
+                          {'username': self.user, 'password': self.password, 'remember': True}, retry=False)
+        except UniFiError as e:
+            if ' 429 ' in str(e):
+                raise UniFiError('UniFi OS hat den Login vorübergehend gesperrt (zu viele Anmeldungen, HTTP 429). '
+                                 'Ein paar Minuten warten, dann erneut versuchen.')
+            raise
+        self._cache_set()
+
+    def _request(self, method, path, body=None, retry=True):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(self.base + path, data=data, method=method)
         req.add_header('Content-Type', 'application/json')
@@ -70,10 +119,15 @@ class UniFiClient:
         try:
             with self.opener.open(req, timeout=self.timeout) as resp:
                 token = resp.headers.get('X-Updated-Csrf-Token') or resp.headers.get('X-Csrf-Token')
-                if token:
+                if token and token != self.csrf:
                     self.csrf = token
+                    self._cache_set()
                 raw = resp.read()
         except urllib.error.HTTPError as e:
+            # Session abgelaufen oder CSRF ungültig: einmal neu anmelden und wiederholen
+            if retry and e.code in (401, 403):
+                self.login()
+                return self._request(method, path, body, retry=False)
             detail = e.read()[:300].decode(errors='replace')
             raise UniFiError(f'{method} {path} -> HTTP {e.code} {detail}')
         except urllib.error.URLError as e:
