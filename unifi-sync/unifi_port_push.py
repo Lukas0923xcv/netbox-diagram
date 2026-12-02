@@ -344,6 +344,13 @@ class UniFiPortPush(Script):
             ov['forward'] = 'disabled'
         else:
             ov['forward'] = {'block_all': 'native', 'auto': 'all', 'custom': 'customize'}[ov['tagged_vlan_mgmt']]
+            # UniFi 10.6 sperrt einen deaktivierten Port zusätzlich über Port Security mit leerer MAC-Liste
+            # und setzt op_mode / voice_networkconf_id. Solange das drin ist, verwirft UniFi die übrigen Werte.
+            if ov.get('port_security_enabled') and not ov.get('port_security_mac_address'):
+                ov['port_security_enabled'] = False
+            ov.pop('op_mode', None)
+            if not ov.get('voice_networkconf_id'):
+                ov.pop('voice_networkconf_id', None)
         if want['name']:
             ov['name'] = want['name']
 
