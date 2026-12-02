@@ -113,15 +113,22 @@ class UniFiPortPush(Script):
     # ---------------------------------------------------------------- Einstieg
 
     def run(self, data, commit):
-        device, only_iface = self._target(data)
-        if device is None:
+        targets = self._targets(data)
+        if not targets:
             return 'Kein passendes Device, nichts zu tun.'
-        if not device.tags.filter(slug=SETTINGS['device_tag']).exists():
-            self.log_info(f'{device} hat den Tag {SETTINGS["device_tag"]} nicht, wird nicht nach UniFi geschrieben.')
-            return 'Übersprungen'
         force = bool(data.get('force'))
+        client = None
+        results = []
+        for device, only_iface in targets:
+            if not device.tags.filter(slug=SETTINGS['device_tag']).exists():
+                self.log_info(f'{device} hat den Tag {SETTINGS["device_tag"]} nicht, wird nicht nach UniFi geschrieben.')
+                results.append(f'{device}: übersprungen')
+                continue
+            client = client or self._client()
+            results.append(f'{device}: {self._push_device(client, device, only_iface, force, commit)}')
+        return '\n'.join(results)
 
-        client = self._client()
+    def _push_device(self, client, device, only_iface, force, commit):
         unifi_dev = self._find_unifi_device(client, device)
         networks = [n for n in client.net('GET', 'rest/networkconf') if n.get('purpose') in ('corporate', 'vlan-only')]
         nets_by_vid = {}
@@ -192,16 +199,22 @@ class UniFiPortPush(Script):
 
     # ---------------------------------------------------------------- Hilfen
 
-    def _target(self, data):
-        """Event Rule liefert das serialisierte Interface, ein manueller Lauf ein Device."""
-        if isinstance(data.get('device'), Device):
-            return data['device'], None
-        if 'id' in data and isinstance(data.get('device'), dict):
+    def _targets(self, data):
+        """
+        Liste von (Device, Interface-ID oder None).
+        - Event Rule: data ist das serialisierte Interface (hat 'id' und 'device')
+        - manueller Lauf mit Device: nur dieses Device
+        - manueller Lauf ohne Device: alle Devices mit dem Tag unifi-sync
+        """
+        dev = data.get('device')
+        if isinstance(dev, Device):
+            return [(dev, None)]
+        if data.get('id') and dev not in (None, ''):
             iface = Interface.objects.filter(pk=data['id']).select_related('device').first()
-            if iface is None:
-                return None, None
-            return iface.device, iface.pk
-        raise AbortScript('Bitte ein Device wählen.')
+            return [(iface.device, iface.pk)] if iface else []
+        devices = Device.objects.filter(tags__slug=SETTINGS['device_tag']).order_by('name')
+        self.log_info(f'Kein Device gewählt: prüfe alle {devices.count()} Devices mit Tag {SETTINGS["device_tag"]}.')
+        return [(d, None) for d in devices]
 
     def _client(self):
         url = os.environ.get('UNIFI_SYNC_URL')

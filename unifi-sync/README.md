@@ -82,10 +82,9 @@ Die letzte Zeile muss `netbox-push` ausgeben. `>>` hängt an, die Zeilen für de
 **5. Dry Run**
 
 - Customization → Scripts → UniFi port push
-- Device: `Switch_FW`, «Commit changes» **aus**, Run Script
-- Erwartet: «UniFi entspricht bereits NetBox, keine Änderung», weil der Sync NetBox an UniFi angeglichen hat
+- Device leer lassen (prüft alle Switches mit Tag `unifi-sync`) oder einen Switch wählen, «Commit changes» **aus**, Run Script
+- Erwartet pro Switch: «UniFi entspricht bereits NetBox, keine Änderung», weil der Sync NetBox an UniFi angeglichen hat
 - Zeigt der Lauf Unterschiede an, steht im Log pro Port, was geschrieben würde. Diese Unterschiede vor Schritt 6 klären, sonst schreibt die erste Änderung sie mit nach UniFi
-- Für `Switch_PC` und `Switch_RP` wiederholen
 
 **6. Event Rule anlegen**
 
