@@ -101,7 +101,7 @@ class UniFiPortPush(Script):
     )
     force = BooleanVar(
         required=False, default=False,
-        description='Port-Profil (portconf) von geänderten Ports entfernen, wenn eines gesetzt ist',
+        description='Auch Uplink-Ports schreiben und Port-Profile (portconf) von geänderten Ports entfernen',
     )
 
     class Meta:
@@ -135,6 +135,8 @@ class UniFiPortPush(Script):
         for n in networks:
             nets_by_vid.setdefault(network_vid(n), n)
         all_ids = {n['_id'] for n in networks}
+        # UniFi lässt native_networkconf_id bei Ports im Standard teilweise leer: das ist das Default-Netz (VLAN 1)
+        default_id = nets_by_vid[1]['_id'] if 1 in nets_by_vid else None
 
         ifaces = Interface.objects.filter(device=device).select_related('untagged_vlan').prefetch_related('tagged_vlans')
         if only_iface is not None:
@@ -156,7 +158,7 @@ class UniFiPortPush(Script):
             want = self._desired(iface, nets_by_vid, all_ids)
             if want is None:
                 continue
-            have = self._effective(port_table[idx], ov_by_idx.get(idx), all_ids)
+            have = self._effective(port_table[idx], ov_by_idx.get(idx), all_ids, default_id)
             # "Allow All" und "alle übrigen VLANs einzeln getaggt" sind gleichwertig
             for state in (have, want):
                 nat = state['native'] if state['native'] is not None else have['native']
@@ -164,6 +166,11 @@ class UniFiPortPush(Script):
                     state['tagged'] = frozenset(all_ids - {nat})
             diff = {k: (have[k], want[k]) for k in want if want[k] is not None and have.get(k) != want[k]}
             if not diff:
+                continue
+            if port_table[idx].get('is_uplink') and not force:
+                self.log_warning(
+                    f'{iface.name}: ist laut UniFi der Uplink des Switches und wird nicht geändert '
+                    f'(gewünscht: {", ".join(diff)}). Bei Bedarf manuell mit "force" laufen lassen.', iface)
                 continue
 
             ov = ov_by_idx.get(idx)
@@ -273,13 +280,13 @@ class UniFiPortPush(Script):
             'name': (iface.description.strip() or None) if SETTINGS['push_port_name'] else None,
         }
 
-    def _effective(self, port, ov, all_ids):
+    def _effective(self, port, ov, all_ids, default_id=None):
         """Aktueller Zustand eines Ports in UniFi (Override vor port_table)."""
         src = dict(port)
         if ov:
             src.update({k: v for k, v in ov.items() if v not in (None, '')})
-        native = src.get('native_networkconf_id')
-        mgmt = src.get('tagged_vlan_mgmt', 'auto')
+        native = src.get('native_networkconf_id') or default_id
+        mgmt = src.get('tagged_vlan_mgmt') or 'auto'
         if mgmt == 'auto':
             tagged = 'all'
         elif mgmt == 'block_all':

@@ -35,6 +35,10 @@ NetBox: Interface "Port N" geändert
 
 Nicht übertragen werden PoE, Geschwindigkeit, Q-in-Q und alle anderen Felder. Ein Lauf ohne Unterschied schreibt nichts nach UniFi und endet mit «Keine Änderung». Die übrigen Ports eines Switches bleiben unverändert, weil immer die vollständige Override-Liste geschickt wird.
 
+Ports, die UniFi als Uplink des Switches meldet (`is_uplink`), werden nicht geändert. Das Script meldet nur, was es schreiben würde. Mit «force» bei einem manuellen Lauf werden sie trotzdem geschrieben.
+
+Meldet UniFi für einen Port kein Native-Netz, gilt das als Default-Netz (VLAN 1), wie UniFi es selbst behandelt.
+
 Hat ein Port in UniFi ein Port-Profil, hat das Profil Vorrang vor dem Override. Das Script schreibt dann nichts und meldet einen Fehler. Mit «force» bei einem manuellen Lauf entfernt es das Profil von den geänderten Ports.
 
 ## Einrichtung
@@ -115,6 +119,17 @@ Die Condition beschränkt die Rule auf die Ports, die der Sync anlegt. Ob das De
 - **UniFi bleibt bei Fehlern führend.** Schlägt der Push fehl (Job «Errored» oder «Failed»), holt der nächste Sync den alten Stand aus UniFi zurück nach NetBox. Die Änderung in NetBox ist dann nach spätestens 10 Minuten wieder weg. Den Job-Log prüfen, Ursache beheben, Änderung wiederholen.
 - **Jeder Sync-Lauf mit Port-Änderung startet auch den Push.** Ändert der Sync z. B. «Als verbunden markieren», feuert die Event Rule ebenfalls. Der Push findet keinen Unterschied und endet mit «Keine Änderung», er schreibt nichts nach UniFi. Unter Jobs erscheinen diese Läufe trotzdem.
 - **VLANs müssen in UniFi existieren.** Ein Untagged- oder Tagged-VLAN, das in UniFi kein Netz mit dieser VLAN-ID hat, wird nicht übertragen. Der Job meldet es als Fehler.
+
+## Script aktualisieren
+
+Auf 604 als root:
+
+```bash
+cd /root/netbox-docker/plugins/netbox-port-vlan-view && git pull
+cd /root/netbox-docker && docker compose cp plugins/netbox-port-vlan-view/unifi-sync/unifi_port_push.py netbox:/opt/netbox/netbox/scripts/unifi_port_push.py
+```
+
+Das Modul in NetBox bleibt bestehen, der nächste Lauf nutzt die neue Version. Kein Upload im Browser nötig (der Browser benennt doppelte Downloads um, z. B. `unifi_port_push (1).py`, und NetBox legt dann ein zweites Modul an).
 
 ## Fehlerbilder
 
