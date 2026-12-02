@@ -30,44 +30,55 @@
     </div>
   </div>
 {% else %}
-  <div class="card">
-    <div class="card-body">
-      <div class="row g-2 align-items-center">
-        <div class="col-auto"><label for="pvv-vlan" class="col-form-label">VLAN</label></div>
-        <div class="col-auto">
-          <select id="pvv-vlan" class="form-select form-select-sm" style="min-width: 260px"></select>
-        </div>
-        <div class="col small text-muted" id="pvv-legend"></div>
+  <div class="card pvv-root pvv-style-{{ style }}" id="pvv-root">
+    <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+      <div>
+        <h2 class="card-title mb-0">Gerätefront</h2>
+        <div class="small text-secondary">{{ object.device_type }} · {{ interface_count }} Interfaces</div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <label for="pvv-vlan" class="small fw-bold mb-0">VLAN</label>
+        <select id="pvv-vlan" class="form-select form-select-sm" style="min-width: 240px; width: auto"></select>
+        <button type="button" id="pvv-reset" class="btn btn-sm btn-outline-secondary" style="display:none">Alle VLANs anzeigen</button>
+        <label for="pvv-style" class="small fw-bold mb-0 ms-2">Stil</label>
+        <select id="pvv-style" class="form-select form-select-sm" style="width: auto">
+          <option value="a">A · gerätenah</option>
+          <option value="b">B · flach</option>
+          <option value="c">C · Netzwerkplan</option>
+        </select>
         {% if can_edit %}
-          <div class="col-auto">
-            {% for value, label in faces %}
-              <a class="btn btn-outline-secondary btn-sm" href="{% url 'plugins:netbox_port_vlan_view:panel_editor' pk=object.device_type.pk %}?face={{ value }}&device={{ object.pk }}">
-                <i class="mdi mdi-pencil"></i> Layout {{ label }}
-              </a>
-            {% endfor %}
-          </div>
+          {% for value, label in faces %}
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'plugins:netbox_port_vlan_view:panel_editor' pk=object.device_type.pk %}?face={{ value }}&device={{ object.pk }}">
+              <i class="mdi mdi-pencil"></i> Layout {{ label }}
+            </a>
+          {% endfor %}
         {% endif %}
       </div>
     </div>
-  </div>
-
-  {% for panel in panels %}
-    <div class="card">
-      <h2 class="card-header">{{ panel.face_label }}</h2>
+    <div class="card-body border-bottom py-2" style="background: rgba(127,127,127,.05)">
+      <div class="pvv-legend" id="pvv-legend"></div>
+    </div>
+    {% for panel in panels %}
       <div class="card-body">
+        {% if panels|length > 1 %}<div class="small fw-bold text-secondary mb-2">{{ panel.face_label }}</div>{% endif %}
         <div class="pvv-stage" data-panel="{{ panel.id }}">
           <img src="{{ panel.image_url }}" alt="{{ object.device_type }} {{ panel.face_label }}">
         </div>
       </div>
-    </div>
-  {% endfor %}
+    {% endfor %}
+  </div>
 
   <div class="row">
     <div class="col-12 col-xl-6">
       <div class="card">
-        <h2 class="card-header">VLANs auf diesem Gerät</h2>
+        <div class="card-header">
+          <div>
+            <h2 class="card-title mb-0">VLANs auf diesem Gerät</h2>
+            <div class="small text-secondary">Zeile anklicken, um nur dieses VLAN auf der Front anzuzeigen</div>
+          </div>
+        </div>
         <table class="table table-hover mb-0">
-          <thead><tr><th>VLAN</th><th>Name</th><th class="text-end">Untagged</th><th class="text-end">Tagged</th></tr></thead>
+          <thead><tr><th>VID</th><th>Name</th><th class="text-end">Untagged</th><th class="text-end">Tagged</th></tr></thead>
           <tbody id="pvv-vlan-table"></tbody>
         </table>
       </div>

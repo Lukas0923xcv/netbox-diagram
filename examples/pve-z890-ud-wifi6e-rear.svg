@@ -78,7 +78,7 @@
   <!-- Port-Quadrate für netbox-port-vlan-view
        data-port="N" = N-tes physisches Interface des Devices in NetBox (virtuelle Interfaces wie vmbr0 zählen nicht)
        Für Netzwerkkarten in den PCIe-Slots einfach weitere <rect data-port="2" ...> über den Slot legen. -->
-  <g fill="none" stroke="#0d6efd" stroke-width="3" stroke-dasharray="10 6">
+  <g fill="none" stroke="none">
     <rect data-port="1" x="748" y="482" width="72" height="64" rx="4"/>
   </g>
 </svg>

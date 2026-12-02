@@ -5,12 +5,12 @@ from netbox.plugins import get_plugin_config
 PLUGIN = 'netbox_port_vlan_view'
 
 
-# 23 gut unterscheidbare Farben. 23 ist eine Primzahl, damit typische VIDs (1, 10, 20, 100, 200 ...)
-# auf verschiedene Farben fallen.
+# 23 Farben ohne Grün und Rot (reserviert für LED und Kreuz). 23 ist eine Primzahl,
+# damit typische VIDs (1, 10, 20, 100, 200 ...) auf verschiedene Farben fallen.
 PALETTE = [
-    '#7f7f7f', '#1f77b4', '#8c564b', '#e377c2', '#17becf', '#bcbd22', '#843c39', '#e6c229',
-    '#2ca02c', '#7b4173', '#ff7f0e', '#31a354', '#e6550d', '#6baed6', '#fd8d3c', '#756bb1',
-    '#d62728', '#00a087', '#c51b7d', '#4d4d4d', '#9467bd', '#a1d99b', '#3a3fbf',
+    '#6B7280', '#2F6FED', '#1E3A8A', '#E879F9', '#D4A900', '#0E7490', '#B45309', '#8B5A2B',
+    '#0FA3B1', '#7C3AED', '#F08C00', '#DB2777', '#0369A1', '#A16207', '#4338CA', '#BE185D',
+    '#C03CC8', '#155E75', '#9333EA', '#CA8A04', '#6E56CF', '#475569', '#1D4ED8',
 ]
 
 
@@ -23,12 +23,24 @@ def vlan_color(vid):
     return PALETTE[vid % len(PALETTE)]
 
 
+def on_color(hex_color):
+    """Textfarbe auf der VLAN-Farbe: Weiss oder #111827, je nach Helligkeit."""
+    h = hex_color.lstrip('#')
+    if len(h) != 6:
+        return '#ffffff'
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return '#111827' if lum > 0.55 else '#ffffff'
+
+
 def vlan_dict(vlan):
+    color = vlan_color(vlan.vid)
     return {
         'id': vlan.pk,
         'vid': vlan.vid,
         'name': vlan.name,
-        'color': vlan_color(vlan.vid),
+        'color': color,
+        'on': on_color(color),
         'url': vlan.get_absolute_url(),
     }
 

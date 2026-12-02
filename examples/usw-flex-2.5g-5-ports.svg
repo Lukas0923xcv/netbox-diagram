@@ -33,7 +33,7 @@
   <use href="#rj45" x="935" y="60"/>
 
   <!-- Port-Quadrate für netbox-port-vlan-view: data-port = N-tes physisches Interface -->
-  <g fill="none" stroke="#0d6efd" stroke-width="3" stroke-dasharray="10 6">
+  <g fill="none" stroke="none">
     <rect data-port="1" x="231" y="56" width="138" height="118" rx="8"/>
     <rect data-port="2" x="406" y="56" width="138" height="118" rx="8"/>
     <rect data-port="3" x="581" y="56" width="138" height="118" rx="8"/>

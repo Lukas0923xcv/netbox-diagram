@@ -1,60 +1,109 @@
 <style>
-  .pvv-stage { position: relative; display: inline-block; width: 100%; line-height: 0; user-select: none; }
+  .pvv-stage { position: relative; display: inline-block; width: 100%; line-height: 0; user-select: none; container-type: inline-size; }
   .pvv-stage img { width: 100%; height: auto; display: block; }
-  .pvv-port {
-    position: absolute; transform: translate(-50%, -50%);
-    border: 2px solid #000; border-radius: 2px; box-sizing: border-box;
+
+  /* ---------- Port-Grundgerüst (gilt für alle Stile) ---------- */
+  .pvv-port, .pvv-mini {
+    position: absolute; transform: translate(-50%, -50%); box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background: var(--vlan, #888); color: var(--on-vlan, #fff);
+    font: 700 calc(var(--w, 3) * .3cqw)/1 ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace;
     cursor: pointer; transition: opacity .15s, box-shadow .15s;
   }
-  .pvv-port:hover { box-shadow: 0 0 0 3px rgba(13, 110, 253, .8); z-index: 5; }
-  /* X = Port nicht aktiv: schwarz = nicht verbunden, rot = deaktiviert */
-  .pvv-port.pvv-inactive::after, .pvv-swatch.pvv-inactive::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
+  .pvv-mini { position: relative; transform: none; width: 30px; height: 22px; font-size: 9px; cursor: default; vertical-align: middle; flex: none; }
+  .pvv-port:hover { outline: 3px solid rgba(13, 110, 253, .8); z-index: 5; }
+  .pvv-port.pvv-missing { background: transparent !important; border: 2px dashed #6c757d !important; box-shadow: none !important; cursor: default; }
+  .pvv-label { position: relative; z-index: 3; line-height: 1; pointer-events: none; }
+  .pvv-port.is-tiny .pvv-label { display: none; }
+  .pvv-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: var(--bar); display: none; z-index: 1; }
+  .pvv-head { position: absolute; left: 0; right: 0; top: 0; height: 36%; background: var(--vlan); z-index: 1; display: none; }
+  .pvv-x { position: absolute; inset: 0; display: none; z-index: 4; pointer-events: none;
     background-image:
-      linear-gradient(to top right, transparent calc(50% - 1.5px), var(--pvv-x, #000) calc(50% - 1.5px), var(--pvv-x, #000) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
-      linear-gradient(to bottom right, transparent calc(50% - 1.5px), var(--pvv-x, #000) calc(50% - 1.5px), var(--pvv-x, #000) calc(50% + 1.5px), transparent calc(50% + 1.5px));
-  }
-  .pvv-port.pvv-disabled, .pvv-swatch.pvv-disabled { --pvv-x: #dc3545; }
-  /* O = Trunk (tagged) */
-  .pvv-port.pvv-trunk::before, .pvv-swatch.pvv-trunk::before {
-    content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-    height: 72%; aspect-ratio: 1; box-sizing: border-box; pointer-events: none;
-    border: 3px solid #000; border-radius: 50%;
-  }
-  .pvv-swatch.pvv-trunk::before { border-width: 1.5px; height: 80%; }
-  /* Port-LEDs oben: links Link (grün), rechts PoE (orange), aus = grau */
+      linear-gradient(to top right, transparent calc(50% - 1.6px), #D92D20 calc(50% - 1.6px) calc(50% + 1.6px), transparent calc(50% + 1.6px)),
+      linear-gradient(to bottom right, transparent calc(50% - 1.6px), #D92D20 calc(50% - 1.6px) calc(50% + 1.6px), transparent calc(50% + 1.6px)); }
+
+  /* Port-LEDs (Variante A): links Link, rechts PoE */
   .pvv-led {
-    position: absolute; top: 6%; width: 24%; height: 12%; min-width: 6px; min-height: 3px; max-height: 7px;
-    box-sizing: border-box; border: 1px solid #111; border-radius: 1px; background: #4a4d50;
-    z-index: 2; pointer-events: none;
+    position: absolute; top: 6%; width: 24%; height: 11%; min-width: 6px; min-height: 3px; max-height: 7px;
+    box-sizing: border-box; border: 1px solid #111; border-radius: 1px; background: #4a4d50; z-index: 5; pointer-events: none;
   }
-  .pvv-led.pvv-led-link { left: 8%; }
-  .pvv-led.pvv-led-poe { right: 8%; }
-  .pvv-port.pvv-up .pvv-led-link { background: #3dff7a; border-color: #0b5d24; }
-  .pvv-port.pvv-poe .pvv-led-poe { background: #ffa726; border-color: #7a4300; }
-  .pvv-swatch .pvv-led { top: 15%; height: 30%; width: 40%; min-height: 0; }
-  .pvv-swatch.pvv-up .pvv-led-link { background: #3dff7a; border-color: #0b5d24; }
-  .pvv-swatch.pvv-poe .pvv-led-poe { background: #ffa726; border-color: #7a4300; }
-  .pvv-port.pvv-dim { opacity: .25; }
-  .pvv-port.pvv-missing { background: transparent !important; border: 2px dashed #6c757d; cursor: default; }
+  .pvv-led-link { left: 7%; }
+  .pvv-led-poe { right: 7%; }
+  [data-status="up"] .pvv-led-link { background: #22C55E; border-color: #0b5d24; box-shadow: 0 0 4px 1px rgb(34 197 94 / .6); }
+  [data-poe="1"] .pvv-led-poe { background: #ffa726; border-color: #7a4300; }
+  .pvv-mini .pvv-led { top: 3px; height: 3px; min-height: 3px; }
+
+  /* Filter: nicht im VLAN */
+  [data-filter="o"] { opacity: .3; }
+  [data-filter="o"] .pvv-label { display: none; }
+
+  /* ---------- Stil A: gerätenah ---------- */
+  .pvv-style-a .pvv-port, .pvv-style-a .pvv-mini { border: 1.5px solid rgb(0 0 0 / .6); border-radius: 2px; }
+  .pvv-style-a [data-mode="tagged"] { background: #F5F6F8; border: 2px solid #111827; color: #111827; }
+  .pvv-style-a [data-mode="tagged"] .pvv-bar { display: block; }
+  .pvv-style-a [data-mode="none"] { background: repeating-linear-gradient(45deg, #4B535E 0 2px, #262B32 2px 6px); color: #E5E7EB; }
+  .pvv-style-a [data-status="nc"] { border-style: dashed; }
+  .pvv-style-a [data-status="off"] .pvv-x { display: block; }
+  .pvv-style-a [data-filter="t"] { background: repeating-linear-gradient(45deg, var(--vlan) 0 3px, #fff 3px 7px); border: 1.5px solid rgb(0 0 0 / .6); }
+  .pvv-style-a [data-filter="t"] .pvv-label { background: #fff; color: #111827; padding: .18em .32em; border-radius: 3px; }
+  .pvv-style-a [data-filter="u"] { background: var(--vlan); color: var(--on-vlan); border: 1.5px solid rgb(0 0 0 / .6); }
+  .pvv-style-a [data-filter] .pvv-bar { display: none; }
+
+  /* ---------- Stil B: flach ---------- */
+  .pvv-style-b .pvv-port, .pvv-style-b .pvv-mini { border: 0; border-radius: 4px; }
+  .pvv-style-b [data-mode="tagged"] { background: #fff; box-shadow: inset 0 0 0 3px #111827; color: #111827; }
+  .pvv-style-b [data-mode="none"] { background: #E5E7EB; color: #6B7280; }
+  .pvv-style-b [data-status="nc"] { box-shadow: inset 0 0 0 2px rgb(17 24 39 / .55); }
+  .pvv-style-b [data-mode="tagged"][data-status="nc"] { box-shadow: inset 0 0 0 3px #111827; }
+  .pvv-style-b [data-status="off"] { background: color-mix(in srgb, var(--vlan) 40%, #fff); color: rgb(17 24 39 / .6); }
+  .pvv-style-b [data-mode="tagged"][data-status="off"] { background: #F3F4F6; }
+  .pvv-style-b [data-status="off"] .pvv-x { display: block;
+    background-image: linear-gradient(to top right, transparent calc(50% - 1.6px), #D92D20 calc(50% - 1.6px) calc(50% + 1.6px), transparent calc(50% + 1.6px)); }
+  .pvv-style-b [data-filter="t"] { background: #fff; box-shadow: inset 0 0 0 3px var(--vlan); color: #111827; }
+  .pvv-style-b [data-filter="u"] { background: var(--vlan); color: var(--on-vlan); box-shadow: none; }
+  .pvv-style-b [data-filter="o"] { background: #E5E7EB; box-shadow: none; }
+
+  /* ---------- Stil C: Netzwerkplan ---------- */
+  .pvv-style-c .pvv-port, .pvv-style-c .pvv-mini { background: #fff; border: 1.5px solid #111827; border-radius: 1px; color: #111827; }
+  .pvv-style-c .pvv-head { display: block; }
+  .pvv-style-c .pvv-label { margin-top: 30%; }
+  .pvv-style-c [data-mode="tagged"] { border: 4px double #111827; }
+  .pvv-style-c [data-mode="tagged"] .pvv-head { background: var(--bar); }
+  .pvv-style-c [data-mode="none"] .pvv-head { display: none; }
+  .pvv-style-c [data-mode="none"] .pvv-label { margin-top: 0; color: #6B7280; }
+  .pvv-style-c [data-status="nc"] { border-style: dashed; }
+  .pvv-style-c [data-status="off"] .pvv-x { display: block; }
+  .pvv-style-c [data-filter="t"] .pvv-head { background: repeating-linear-gradient(45deg, var(--vlan) 0 3px, #fff 3px 7px); }
+  .pvv-style-c [data-filter="u"] .pvv-head { background: var(--vlan); }
+
+  /* ---------- Legende, Tooltip, Tabelle ---------- */
+  .pvv-legend { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1rem; align-items: center; font-size: .8rem; }
+  .pvv-legend-title { font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tblr-secondary, #6c757d); white-space: nowrap; }
+  .pvv-legend-items { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; }
+  .pvv-legend-item { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
+  .pvv-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem .4rem; border-radius: 4px; font-size: .75rem; background: rgba(127,127,127,.14); white-space: nowrap; }
+  .pvv-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 2px; flex: none; }
   .pvv-tooltip {
-    position: fixed; z-index: 2000; pointer-events: none; display: none;
-    background: rgba(20, 20, 20, .95); color: #fff; padding: .5rem .7rem; border-radius: .3rem;
-    font-size: .8rem; line-height: 1.35; max-width: 340px;
+    position: fixed; z-index: 2000; pointer-events: none; display: none; line-height: 1.4;
+    background: var(--tblr-bg-surface, #fff); color: var(--tblr-body-color, #1d273b); border: 1px solid rgba(127,127,127,.25);
+    box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: .6rem .75rem; border-radius: .4rem; font-size: .8rem; min-width: 230px; max-width: 380px;
   }
-  .pvv-swatch {
-    position: relative; display: inline-block; width: 1.1em; height: 1.1em; border: 1px solid #000;
-    border-radius: 2px; vertical-align: -0.2em; margin-right: .3em;
-  }
+  .pvv-tooltip table td { padding: .12rem .6rem .12rem 0; vertical-align: top; }
+  .pvv-tooltip table td:first-child { color: var(--tblr-secondary, #6c757d); white-space: nowrap; }
+  .pvv-tooltip .pvv-tt-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .4rem; }
+  .pvv-tooltip .pvv-tt-head strong { font-family: ui-monospace, monospace; }
+  .pvv-tooltip .pvv-chips { display: flex; flex-wrap: wrap; gap: .25rem; }
   .pvv-vlan-row { cursor: pointer; }
   .pvv-vlan-row.table-active td { font-weight: 600; }
-  /* Editor */
+  .pvv-vlan-row.table-active td:first-child { box-shadow: inset 3px 0 0 var(--tblr-primary, #0d6efd); }
+
+  /* ---------- Editor ---------- */
   .pvv-editor .pvv-stage { cursor: crosshair; }
-  .pvv-editor .pvv-port { background: rgba(13, 110, 253, .35); border-color: #0d6efd; cursor: move; }
+  .pvv-editor .pvv-port { background: rgba(13, 110, 253, .35); border: 2px solid #0d6efd; cursor: move; display: block; overflow: visible; }
   .pvv-editor .pvv-port.pvv-selected { background: rgba(255, 193, 7, .7); border-color: #b8860b; z-index: 6; }
   .pvv-editor .pvv-port span {
     position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
-    font-size: 10px; line-height: 1; white-space: nowrap; color: #000; background: rgba(255,255,255,.85);
+    font: 10px/1 sans-serif; white-space: nowrap; color: #000; background: rgba(255,255,255,.85);
     padding: 1px 2px; margin-top: 2px; pointer-events: none;
   }
   .pvv-iflist { max-height: 60vh; overflow-y: auto; }
