@@ -30,8 +30,12 @@ NetBox: Interface "Port N" geändert
 | Mode «Tagged» mit allen übrigen VLANs | «Allow All» (`auto`) |
 | Mode «Tagged» mit einem Teil der VLANs | «Custom», nicht gewählte Netze in `excluded_networkconf_ids` |
 | Mode «Tagged (Alle)» | «Allow All» |
-| Aktiviert aus | Port deaktiviert (`forward: disabled`) |
+| Aktiviert aus | Port State «Disabled» (`forward: disabled`) |
 | Beschreibung (wenn gesetzt) | Port-Name |
+
+`forward` setzt das Script wie die UniFi-Oberfläche: Block All → `native`, Allow All → `all`, Custom → `customize`, deaktiviert → `disabled`. Nach jedem Schreiben liest das Script die Overrides zurück. Hat UniFi einen Wert nicht übernommen, endet der Job mit einem Fehler.
+
+Hinweis für den Sync (UniFi → NetBox): In UniFi 10.x bleibt `port_table[].enable` auch bei deaktivierten Ports `true`. Ob ein Port deaktiviert ist, steht in `port_table[].enabled` (false) bzw. `forward == "disabled"`.
 
 Nicht übertragen werden PoE, Geschwindigkeit, Q-in-Q und alle anderen Felder. Ein Lauf ohne Unterschied schreibt nichts nach UniFi und endet mit «Keine Änderung». Die übrigen Ports eines Switches bleiben unverändert, weil immer die vollständige Override-Liste geschickt wird.
 

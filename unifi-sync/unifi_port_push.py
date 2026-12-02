@@ -200,7 +200,25 @@ class UniFiPortPush(Script):
 
         # Immer die vollständige port_overrides-Liste schicken, sonst setzt UniFi die übrigen Ports zurück
         client.net('PUT', f'rest/device/{unifi_dev["_id"]}', {'port_overrides': overrides})
-        self.log_success(f'{device}: {len(changed)} Ports nach UniFi geschrieben ({", ".join(changed)}). '
+
+        # Kontrolle: hat UniFi die Werte wirklich übernommen? (UniFi verwirft unbekannte Werte ohne Fehler)
+        sent = {o['port_idx']: o for o in overrides}
+        stored = {}
+        for d in client.net('GET', 'stat/device'):
+            if d.get('_id') == unifi_dev['_id']:
+                stored = {o['port_idx']: o for o in d.get('port_overrides', [])}
+        problems = []
+        for name in changed:
+            idx = int(re.match(SETTINGS['port_name_re'], name).group(1))
+            for key in ('forward', 'native_networkconf_id', 'tagged_vlan_mgmt'):
+                if key in sent[idx] and stored.get(idx, {}).get(key) != sent[idx][key]:
+                    problems.append(f'{name}: {key} geschickt {sent[idx][key]!r}, in UniFi {stored.get(idx, {}).get(key)!r}')
+        if problems:
+            for p in problems:
+                self.log_failure(f'UniFi hat die Änderung nicht übernommen: {p}')
+            raise AbortScript(f'{device}: UniFi hat {len(problems)} Werte nicht übernommen, siehe Log.')
+
+        self.log_success(f'{device}: {len(changed)} Ports nach UniFi geschrieben und geprüft ({", ".join(changed)}). '
                          f'UniFi provisioniert den Switch selbst.')
         return f'{len(changed)} Ports geschrieben'
 
@@ -296,7 +314,9 @@ class UniFiPortPush(Script):
         return {
             'native': native,
             'tagged': tagged,
-            'enabled': src.get('forward') != 'disabled' and src.get('enable', True) is not False,
+            # UniFi 10.x: "forward": "disabled" bzw. port_table "enabled": false. "enable" bleibt auch bei
+            # deaktivierten Ports true und ist kein Kriterium.
+            'enabled': src.get('forward') != 'disabled' and port.get('enabled', True) is not False,
             'name': src.get('name'),
         }
 
@@ -314,11 +334,14 @@ class UniFiPortPush(Script):
         else:
             ov['tagged_vlan_mgmt'] = 'custom'
             ov['excluded_networkconf_ids'] = sorted(all_ids - set(tagged) - {native})
-        ov['forward'] = 'customize' if want['enabled'] else 'disabled'
+        # forward so setzen, wie die UniFi-Oberfläche es tut:
+        # Block All -> native, Allow All -> all, Custom -> customize, deaktiviert -> disabled
+        if not want['enabled']:
+            ov['forward'] = 'disabled'
+        else:
+            ov['forward'] = {'block_all': 'native', 'auto': 'all', 'custom': 'customize'}[ov['tagged_vlan_mgmt']]
         if want['name']:
             ov['name'] = want['name']
-        ov.setdefault('op_mode', 'switch')
-        ov.setdefault('setting_preference', 'manual')
 
     @staticmethod
     def _fmt(value, networks):
