@@ -56,13 +56,19 @@
   .pvv-style-b .pvv-port, .pvv-style-b .pvv-mini { border: 0; border-radius: 4px; }
   .pvv-style-b [data-mode="tagged"] { background: #fff; box-shadow: inset 0 0 0 3px #111827; color: #111827; }
   .pvv-style-b [data-mode="none"] { background: #E5E7EB; color: #6B7280; }
-  .pvv-style-b [data-status="nc"] { box-shadow: inset 0 0 0 2px rgb(17 24 39 / .55); }
-  .pvv-style-b [data-mode="tagged"][data-status="nc"] { box-shadow: inset 0 0 0 3px #111827; }
-  .pvv-style-b [data-status="off"] { background: color-mix(in srgb, var(--vlan) 40%, #fff); color: rgb(17 24 39 / .6); }
+  /* Nicht verbunden: blass + gestrichelter Rahmen. Deaktiviert: blass + roter Schrägstrich */
+  .pvv-style-b [data-status="nc"], .pvv-style-b [data-status="off"] {
+    background: color-mix(in srgb, var(--vlan) 35%, #fff); color: rgb(17 24 39 / .7);
+  }
+  .pvv-style-b [data-status="nc"] { border: 3px dashed #111827; }
+  .pvv-style-b [data-mode="tagged"][data-status="nc"] { background: #fff; box-shadow: none; border: 3px dashed #111827; }
   .pvv-style-b [data-mode="tagged"][data-status="off"] { background: #F3F4F6; }
+  .pvv-style-b [data-mode="none"][data-status="nc"], .pvv-style-b [data-mode="none"][data-status="off"] { background: #F3F4F6; }
   .pvv-style-b [data-status="off"] .pvv-x { display: block;
-    background-image: linear-gradient(to top right, transparent calc(50% - 1.6px), #D92D20 calc(50% - 1.6px) calc(50% + 1.6px), transparent calc(50% + 1.6px)); }
+    background-image: linear-gradient(to top right, transparent calc(50% - 2px), #D92D20 calc(50% - 2px) calc(50% + 2px), transparent calc(50% + 2px)); }
+  .pvv-style-b .pvv-mini[data-status="nc"] { border-width: 2px; }
   .pvv-style-b [data-filter="t"] { background: #fff; box-shadow: inset 0 0 0 3px var(--vlan); color: #111827; }
+  .pvv-style-b [data-filter="u"][data-status="nc"] { background: color-mix(in srgb, var(--vlan) 35%, #fff); }
   .pvv-style-b [data-filter="u"] { background: var(--vlan); color: var(--on-vlan); box-shadow: none; }
   .pvv-style-b [data-filter="o"] { background: #E5E7EB; box-shadow: none; }
 

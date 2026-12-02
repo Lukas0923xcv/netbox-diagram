@@ -47,9 +47,9 @@
           <option value="c">C · Netzwerkplan</option>
         </select>
         {% if refresh_available %}
-          <form method="post" action="{% url 'plugins:netbox_port_vlan_view:device_refresh' pk=object.pk %}" class="d-inline">
+          <form method="post" action="{% url 'plugins:netbox_port_vlan_view:device_refresh' pk=object.pk %}" class="d-inline" id="pvv-refresh-form">
             {% csrf_token %}
-            <button type="submit" class="btn btn-sm btn-primary" title="Sync-Script jetzt starten statt auf den nächsten geplanten Lauf zu warten">
+            <button type="submit" id="pvv-refresh-btn" class="btn btn-sm btn-primary" title="Sync-Script jetzt starten statt auf den nächsten geplanten Lauf zu warten">
               <i class="mdi mdi-sync"></i> Von UniFi aktualisieren
             </button>
           </form>
@@ -102,6 +102,41 @@
   </div>
 
   <div class="pvv-tooltip" id="pvv-tooltip"></div>
+  <script>
+  (function () {
+    const form = document.getElementById('pvv-refresh-form');
+    if (!form) return;
+    const btn = document.getElementById('pvv-refresh-btn');
+    const label = btn.innerHTML;
+    function done(html, cls) {
+      btn.disabled = false; btn.innerHTML = label;
+      const a = document.createElement('div');
+      a.className = 'alert ' + cls + ' mt-2 mb-0'; a.innerHTML = html;
+      form.closest('.card').querySelector('.card-header').after(a);
+    }
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Aktualisiere …';
+      try {
+        const r = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'Accept': 'application/json'}});
+        const d = await r.json();
+        if (!r.ok) { done(d.error || 'Fehler', 'alert-danger'); return; }
+        const start = Date.now();
+        while (Date.now() - start < 180000) {
+          await new Promise(res => setTimeout(res, 1500));
+          const s = await (await fetch(d.status_url, {headers: {'Accept': 'application/json'}})).json();
+          if (s.finished) {
+            if (s.ok) { window.location.reload(); }
+            else { done(`Sync fehlgeschlagen. <a href="${s.result_url}">Log anzeigen</a>`, 'alert-danger'); }
+            return;
+          }
+        }
+        done(`Sync läuft noch. <a href="#" onclick="location.reload()">Später neu laden</a>`, 'alert-warning');
+      } catch (err) { done('Fehler: ' + err, 'alert-danger'); }
+    });
+  })();
+  </script>
   {{ view_data|json_script:"pvv-data" }}
   {% include 'netbox_port_vlan_view/_view_js.html' %}
 {% endif %}

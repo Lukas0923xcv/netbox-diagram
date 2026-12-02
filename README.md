@@ -10,8 +10,8 @@ Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
 - **Trunk** (Mode `tagged` / `tagged-all`): weiss mit dickem dunklen Rand und ≡
 - **Kein VLAN**: hellgrau mit –
 - **Port-LEDs** oben: links grün = aktiviert und verbunden, rechts orange = PoE, grau = aus
-- **Nicht verbunden**: dunkler Innenrand, Link-LED aus
-- **Deaktiviert**: aufgehellt mit rotem Schrägstrich
+- **Nicht verbunden**: blasse Farbe, gestrichelter dunkler Rahmen, Link-LED aus
+- **Deaktiviert**: blasse Farbe mit rotem Schrägstrich
 - **VLAN-Filter**: U = untagged (gefüllt), T = tagged (weiss mit Rand in VLAN-Farbe), andere Ports ausgegraut
 
 Im Tab lässt sich über «Stil» auf A (gerätenah) oder C (Netzwerkplan) umschalten. Der Standard wird mit `"style": "a" | "b" | "c"` in `PLUGINS_CONFIG` gesetzt.
@@ -27,7 +27,7 @@ Im Tab lässt sich über «Stil» auf A (gerätenah) oder C (Netzwerkplan) umsch
 - Tabelle mit allen VLANs auf dem Gerät und der Anzahl untagged/tagged Ports. Ein Klick auf eine Zeile setzt den Filter.
 - **Tab «Port Layout» am Device-Type**: zeigt das hinterlegte Layout und wie viele Devices es nutzen. Das Layout gilt automatisch für alle Devices dieses Typs.
 - **SVG mit Port-Quadraten**: Enthält ein hochgeladenes SVG `<rect data-port="N">` oder `<rect data-interface="Name">`, werden die Ports automatisch platziert (inkl. Grösse). Beispiel: `examples/usw-flex-2.5g-5-ports.svg`
-- **Von UniFi aktualisieren**: Button im Tab, der das Sync-Script sofort startet (mit «Commit changes»), statt auf den nächsten geplanten Lauf zu warten. Erscheint nur bei Devices mit Tag `unifi-sync`, wenn das Script hochgeladen ist und der User `extras.run_script` hat. Danach öffnet sich das Ergebnis des Laufs.
+- **Von UniFi aktualisieren**: Button im Tab, der das Sync-Script sofort startet (mit «Commit changes») und die Seite neu lädt, sobald der Lauf fertig ist. Schlägt er fehl, erscheint ein Hinweis mit Link zum Log. Erscheint nur bei Devices mit Tag `unifi-sync`, wenn das Script hochgeladen ist und der User `extras.run_script` hat.
 - **Fehlende Interfaces anlegen**: Fehlen auf einem Device Interfaces, die im Device-Type als Template definiert sind (z. B. weil der Device-Type nachträglich gesetzt wurde), zeigt der Tab einen Hinweis mit Button. Nach einer Vorschau werden nur die fehlenden Interfaces angelegt, nichts wird gelöscht oder umbenannt. Braucht die Berechtigung `dcim.add_interface`. Die Änderungen landen normal im Changelog und lösen Events/Webhooks aus.
 - **Klick-Editor** pro Device-Type und Seite: Bild hochladen (SVG, PNG, JPG, WebP) oder das Front-/Rear-Bild des Device-Types verwenden, dann die Ports der Reihe nach anklicken. Die Positionen gelten für alle Devices dieses Typs.
 

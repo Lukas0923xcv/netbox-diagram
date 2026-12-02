@@ -142,21 +142,25 @@ class DeviceRefreshView(LoginRequiredMixin, View):
 
         device = get_object_or_404(Device.objects.restrict(request.user, 'view'), pk=pk)
         back = reverse('dcim:device_portvlan', kwargs={'pk': device.pk})
+        wants_json = request.headers.get('Accept', '').startswith('application/json')
+
+        def fail(msg):
+            if wants_json:
+                return JsonResponse({'error': msg}, status=400)
+            messages.error(request, msg)
+            return redirect(back)
+
         script = _refresh_script(device)
         if script is None:
-            messages.error(request, 'Das Sync-Script ist nicht vorhanden (Einstellung refresh_script).')
-            return redirect(back)
+            return fail('Das Sync-Script ist nicht vorhanden (Einstellung refresh_script).')
         if not request.user.has_perm('extras.run_script', obj=script):
             return HttpResponseForbidden()
         if not any_workers_for_queue('default'):
-            messages.error(request, 'Kein RQ-Worker aktiv, das Script kann nicht laufen.')
-            return redirect(back)
+            return fail('Kein RQ-Worker aktiv, das Script kann nicht laufen.')
 
         form = prepare_script_form(script.python_class(), {'_commit': 'on'})
         if not form.is_valid():
-            # Script braucht Eingaben, die der Button nicht kennt: normale Script-Seite öffnen
-            messages.warning(request, 'Das Script braucht Eingaben. Bitte dort starten.')
-            return redirect(script.get_absolute_url())
+            return fail('Das Sync-Script braucht Eingaben und kann nicht per Button gestartet werden.')
         data = form.cleaned_data
         job = ScriptJob.enqueue(
             instance=script,
@@ -169,7 +173,22 @@ class DeviceRefreshView(LoginRequiredMixin, View):
             job_timeout=script.python_class.job_timeout,
             commit=data.pop('_commit', True),
         )
+        if request.headers.get('Accept', '').startswith('application/json'):
+            return JsonResponse({'job': job.pk, 'status_url': reverse('plugins:netbox_port_vlan_view:job_status', kwargs={'pk': job.pk})})
         return redirect('extras:script_result', job_pk=job.pk)
+
+
+class JobStatusView(LoginRequiredMixin, View):
+    """Status eines vom Button gestarteten Jobs (nur eigene Jobs)."""
+    def get(self, request, pk):
+        from core.models import Job
+        job = get_object_or_404(Job, pk=pk, user=request.user)
+        return JsonResponse({
+            'status': job.status,
+            'finished': job.status in ('completed', 'failed', 'errored'),
+            'ok': job.status == 'completed',
+            'result_url': reverse('extras:script_result', kwargs={'job_pk': job.pk}),
+        })
 
 
 #
