@@ -186,7 +186,7 @@ class UniFiPortPush(Script):
                         iface)
                     continue
                 ov['portconf_id'] = ''
-            self._apply(ov, want, all_ids)
+            self._apply(ov, want, all_ids, default_id, iface)
             changed.append(iface.name)
             text = ', '.join(f'{k}: {self._fmt(a, networks)} -> {self._fmt(b, networks)}' for k, (a, b) in diff.items())
             self.log_info(f'{iface.name} (Port {idx}): {text}', iface)
@@ -320,9 +320,13 @@ class UniFiPortPush(Script):
             'name': src.get('name'),
         }
 
-    def _apply(self, ov, want, all_ids):
+    def _apply(self, ov, want, all_ids, default_id=None, iface=None):
         if want['native'] is not None:
             ov['native_networkconf_id'] = want['native']
+        elif want['enabled'] and not ov.get('native_networkconf_id') and default_id:
+            # UniFi leert das Native-Netz beim Deaktivieren und nimmt "aktiv" ohne Netz nicht an
+            ov['native_networkconf_id'] = default_id
+            self.log_info(f'{iface.name if iface else "Port"}: kein Native-Netz gesetzt, verwende Default (VLAN 1).', iface)
         native = ov.get('native_networkconf_id')
         tagged = want['tagged']
         if tagged == 'all' or (tagged and tagged == all_ids - {native}):
