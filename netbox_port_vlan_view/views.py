@@ -69,6 +69,7 @@ class DevicePortVlanView(generic.ObjectView):
             'panels': panel_data,
             'unplaced': unplaced,
             'missing_interfaces': missing_interface_names(instance),
+            'refresh_available': _refresh_script(instance) is not None and request.user.has_perm('extras.run_script'),
             'style': style,
             'interface_count': len(interfaces),
             'can_add_interfaces': request.user.has_perm('dcim.add_interface'),
@@ -107,6 +108,66 @@ class DeviceTypePortLayoutView(generic.ObjectView):
             'device_count': Device.objects.filter(device_type=instance).count(),
             'can_edit': request.user.has_perm(EDIT_PERMISSION),
         }
+
+
+#
+# Button «Von UniFi aktualisieren»: startet das Sync-Script sofort
+#
+
+def _refresh_script(device):
+    """Script-Objekt für den Refresh-Button oder None, wenn nicht konfiguriert/vorhanden/passend."""
+    ref = get_plugin_config(PLUGIN, 'refresh_script')
+    tag = get_plugin_config(PLUGIN, 'refresh_tag')
+    if not ref or '.' not in ref:
+        return None
+    if tag and not device.tags.filter(slug=tag).exists():
+        return None
+    from extras.scripts import get_module_and_script
+    module_name, class_name = ref.rsplit('.', 1)
+    try:
+        return get_module_and_script(module_name, class_name)[1]
+    except Exception:  # noqa: BLE001 - Modul nicht hochgeladen oder umbenannt
+        return None
+
+
+class DeviceRefreshView(LoginRequiredMixin, View):
+    def post(self, request, pk):
+        from django.http import HttpResponseForbidden
+        from extras.jobs import ScriptJob
+        from extras.scripts import prepare_script_form
+        from utilities.request import copy_safe_request
+        from utilities.rqworker import any_workers_for_queue
+
+        device = get_object_or_404(Device.objects.restrict(request.user, 'view'), pk=pk)
+        back = reverse('dcim:device_portvlan', kwargs={'pk': device.pk})
+        script = _refresh_script(device)
+        if script is None:
+            messages.error(request, 'Das Sync-Script ist nicht vorhanden (Einstellung refresh_script).')
+            return redirect(back)
+        if not request.user.has_perm('extras.run_script', obj=script):
+            return HttpResponseForbidden()
+        if not any_workers_for_queue('default'):
+            messages.error(request, 'Kein RQ-Worker aktiv, das Script kann nicht laufen.')
+            return redirect(back)
+
+        form = prepare_script_form(script.python_class(), {'_commit': 'on'})
+        if not form.is_valid():
+            # Script braucht Eingaben, die der Button nicht kennt: normale Script-Seite öffnen
+            messages.warning(request, 'Das Script braucht Eingaben. Bitte dort starten.')
+            return redirect(script.get_absolute_url())
+        data = form.cleaned_data
+        job = ScriptJob.enqueue(
+            instance=script,
+            user=request.user,
+            schedule_at=data.pop('_schedule_at', None),
+            interval=data.pop('_interval', None),
+            notifications=data.pop('_notifications', None),
+            data=data,
+            request=copy_safe_request(request),
+            job_timeout=script.python_class.job_timeout,
+            commit=data.pop('_commit', True),
+        )
+        return redirect('extras:script_result', job_pk=job.pk)
 
 
 #

@@ -17,6 +17,10 @@ class PortVlanViewConfig(PluginConfig):
         'vlan_colors': {},
         # Standard-Darstellung: 'a' gerätenah, 'b' flach, 'c' Netzwerkplan (im Tab umschaltbar)
         'style': 'b',
+        # Custom Script für den Button «Von UniFi aktualisieren» (Modul.Klasse). Leer = kein Button.
+        'refresh_script': 'unifi_switch_sync.UniFiSwitchSync',
+        # Button nur bei Devices mit diesem Tag zeigen
+        'refresh_tag': 'unifi-sync',
         # Farbe für Ports ohne VLAN (Mode leer)
         'no_vlan_color': '#111111',
         # Standardgrösse eines Port-Markers in % der Bildbreite/-höhe

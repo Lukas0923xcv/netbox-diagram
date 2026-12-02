@@ -27,6 +27,7 @@ Im Tab lässt sich über «Stil» auf A (gerätenah) oder C (Netzwerkplan) umsch
 - Tabelle mit allen VLANs auf dem Gerät und der Anzahl untagged/tagged Ports. Ein Klick auf eine Zeile setzt den Filter.
 - **Tab «Port Layout» am Device-Type**: zeigt das hinterlegte Layout und wie viele Devices es nutzen. Das Layout gilt automatisch für alle Devices dieses Typs.
 - **SVG mit Port-Quadraten**: Enthält ein hochgeladenes SVG `<rect data-port="N">` oder `<rect data-interface="Name">`, werden die Ports automatisch platziert (inkl. Grösse). Beispiel: `examples/usw-flex-2.5g-5-ports.svg`
+- **Von UniFi aktualisieren**: Button im Tab, der das Sync-Script sofort startet (mit «Commit changes»), statt auf den nächsten geplanten Lauf zu warten. Erscheint nur bei Devices mit Tag `unifi-sync`, wenn das Script hochgeladen ist und der User `extras.run_script` hat. Danach öffnet sich das Ergebnis des Laufs.
 - **Fehlende Interfaces anlegen**: Fehlen auf einem Device Interfaces, die im Device-Type als Template definiert sind (z. B. weil der Device-Type nachträglich gesetzt wurde), zeigt der Tab einen Hinweis mit Button. Nach einer Vorschau werden nur die fehlenden Interfaces angelegt, nichts wird gelöscht oder umbenannt. Braucht die Berechtigung `dcim.add_interface`. Die Änderungen landen normal im Changelog und lösen Events/Webhooks aus.
 - **Klick-Editor** pro Device-Type und Seite: Bild hochladen (SVG, PNG, JPG, WebP) oder das Front-/Rear-Bild des Device-Types verwenden, dann die Ports der Reihe nach anklicken. Die Positionen gelten für alle Devices dieses Typs.
 
@@ -115,6 +116,8 @@ Das Plugin bringt keine statischen Dateien mit, `collectstatic` ist nicht nötig
 | Einstellung | Standard | Beschreibung |
 |---|---|---|
 | `style` | `b` | Standard-Darstellung: `a` gerätenah, `b` flach, `c` Netzwerkplan |
+| `refresh_script` | `unifi_switch_sync.UniFiSwitchSync` | Custom Script (Modul.Klasse) für den Button «Von UniFi aktualisieren» im Tab. Leer = kein Button |
+| `refresh_tag` | `unifi-sync` | Button nur bei Devices mit diesem Tag |
 | `vlan_colors` | `{}` | Feste Farbe pro VLAN-ID. VLANs ohne Eintrag bekommen eine feste Farbe aus einer Palette mit 23 Farben (VID modulo 23). |
 | `no_vlan_color` | `#111111` | Farbe für Ports ohne VLAN |
 | `default_port_width` | `3.0` | Startbreite eines Markers in % der Bildbreite |

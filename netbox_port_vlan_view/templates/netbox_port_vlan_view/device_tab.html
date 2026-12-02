@@ -46,6 +46,14 @@
           <option value="b">B · flach</option>
           <option value="c">C · Netzwerkplan</option>
         </select>
+        {% if refresh_available %}
+          <form method="post" action="{% url 'plugins:netbox_port_vlan_view:device_refresh' pk=object.pk %}" class="d-inline">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm btn-primary" title="Sync-Script jetzt starten statt auf den nächsten geplanten Lauf zu warten">
+              <i class="mdi mdi-sync"></i> Von UniFi aktualisieren
+            </button>
+          </form>
+        {% endif %}
         {% if can_edit %}
           {% for value, label in faces %}
             <a class="btn btn-outline-secondary btn-sm" href="{% url 'plugins:netbox_port_vlan_view:panel_editor' pk=object.device_type.pk %}?face={{ value }}&device={{ object.pk }}">
