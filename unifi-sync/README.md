@@ -192,8 +192,8 @@ Am schnellsten findet man einen Fehler, indem man einen Port, der in UniFi funkt
 | UNIFI_SYNC_URL / UNIFI_PUSH_USER / UNIFI_PUSH_PASSWORD sind nicht gesetzt | Schritt 2 fehlt oder Container nicht neu erstellt | Env-Datei prüfen, `docker compose up -d --force-recreate netbox netbox-worker` |
 | Login bei UniFi fehlgeschlagen: … HTTP 401 | Falsches Passwort | Zeilen in `/root/unifi-sync.env` neu schreiben |
 | Login vorübergehend gesperrt (zu viele Anmeldungen, HTTP 429) | UniFi OS hat zu viele Logins gezählt | 5 bis 10 Minuten warten, dann erneut. Mit der Session im Cache sollte das nicht mehr vorkommen |
-| UniFi hat die Änderung nicht übernommen: Port N: forward geschickt 'native', in UniFi 'disabled' | Port war deaktiviert, Script älter als `1e7843e` | Script aktualisieren |
-| UniFi hat die Änderung nicht übernommen: Port N: forward geschickt 'disabled', in UniFi 'native' | Script älter als `79dceab` | Script aktualisieren |
+| UniFi hat die Änderung nicht übernommen: Port N: forward geschickt 'native', in UniFi 'disabled' | Port war deaktiviert, Script älter als `812e9e5` | Script aktualisieren |
+| UniFi hat die Änderung nicht übernommen: Port N: forward geschickt 'disabled', in UniFi 'native' | Script älter als `10b9e19` | Script aktualisieren |
 | UniFi hat die Änderung nicht übernommen: … (andere Felder) | UniFi verwirft einen Wert ohne Fehler | Abschnitt «Diagnose»: Overrides ausgeben und mit einem funktionierenden Port vergleichen |
 | PUT rest/device/… -> HTTP 403 | User hat kein Schreibrecht im Network | Rolle von `netbox-push` prüfen |
 | … wurde in UniFi nicht gefunden | Serial in NetBox passt zu keinem Switch | Serial am Device prüfen (der Sync setzt sie) |
