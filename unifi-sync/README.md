@@ -153,7 +153,7 @@ Die Condition beschränkt die Rule auf die Ports, die der Sync anlegt. Ob das De
 
 ## Sync sofort starten
 
-Im Tab «Port VLANs» eines Switches gibt es den Knopf zum Sync. Er startet `unifi_switch_sync` sofort und lädt die Seite neu, sobald der Job fertig ist. Schlägt er fehl, erscheint ein Hinweis mit Link zum Job-Log. Der Knopf erscheint nur, wenn das Device den Tag `unifi-sync` hat und der User Scripts ausführen darf. Welches Script er startet, steht in der Plugin-Einstellung `refresh_script` (Standard `unifi_switch_sync.UniFiSwitchSync`).
+Im Tab «Port VLANs» eines Switches gibt es den Knopf «Von UniFi aktualisieren». Er startet `unifi_switch_sync` sofort und lädt die Seite neu, sobald der Job fertig ist. Schlägt er fehl, erscheint ein Hinweis mit Link zum Job-Log. Der Knopf erscheint nur, wenn das Device den Tag `unifi-sync` hat und der User Scripts ausführen darf. Welches Script er startet, steht in der Plugin-Einstellung `refresh_script` (Standard `unifi_switch_sync.UniFiSwitchSync`).
 
 ## Script aktualisieren
 
