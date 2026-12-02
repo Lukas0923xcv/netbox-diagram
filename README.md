@@ -145,3 +145,7 @@ docker compose up -d
 ```
 
 Neue Migrationen laufen beim Start automatisch.
+
+## UniFi port push (NetBox → UniFi)
+
+Im Ordner [`unifi-sync/`](unifi-sync/) liegt ein Custom Script, das Port-Änderungen aus NetBox (VLANs, Mode, Aktiviert, Beschreibung) per Event Rule nach UniFi OS Server schreibt. Es ist kein Teil des Plugins und wird separat in NetBox hochgeladen. Einrichtung siehe [`unifi-sync/README.md`](unifi-sync/README.md).
