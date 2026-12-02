@@ -7,11 +7,11 @@ Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
 ## Darstellung (Standard: Stil B · flach)
 
 - **Access-Port**: Füllfarbe = VLAN, VLAN-ID als Label
-- **Trunk** (Mode `tagged` / `tagged-all`): weiss mit dickem dunklen Rand und ≡
+- **Trunk** (Mode `tagged` / `tagged-all`): dunkel gefüllt mit weissem ≡
 - **Kein VLAN**: hellgrau mit –
 - **Port-LEDs** oben: links grün = aktiviert und verbunden, rechts orange = PoE, grau = aus
-- **Nicht verbunden**: blasse Farbe, gestrichelter dunkler Rahmen, Link-LED aus
-- **Deaktiviert**: blasse Farbe mit rotem Schrägstrich
+- **Nicht verbunden**: Port «leer»: hell schraffiert, nur Rahmen und Zahl in VLAN-Farbe, Link-LED aus. Verbunden heisst: Kabel in NetBox oder «Als verbunden markieren», das der UniFi-Sync aus dem Link-Status setzt
+- **Deaktiviert**: grau mit rotem Kreuz
 - **VLAN-Filter**: U = untagged (gefüllt), T = tagged (weiss mit Rand in VLAN-Farbe), andere Ports ausgegraut
 
 Im Tab lässt sich über «Stil» auf A (gerätenah) oder C (Netzwerkplan) umschalten. Der Standard wird mit `"style": "a" | "b" | "c"` in `PLUGINS_CONFIG` gesetzt.
