@@ -53,9 +53,9 @@ class DevicePortVlanView(generic.ObjectView):
         )
         ports, vlans = interface_data(interfaces)
         physical = physical_interface_names(interfaces)
-        style = request.GET.get('style') or get_plugin_config(PLUGIN, 'style') or 'a'
+        style = request.GET.get('style') or get_plugin_config(PLUGIN, 'style') or 'b'
         if style not in ('a', 'b', 'c'):
-            style = 'a'
+            style = 'b'
         panels = [p for p in _panels_for(instance.device_type) if p.image_url]
         panel_data = [panel_dict(p) for p in panels]
         for p in panel_data:

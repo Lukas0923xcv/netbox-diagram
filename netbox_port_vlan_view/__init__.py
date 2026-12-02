@@ -16,7 +16,7 @@ class PortVlanViewConfig(PluginConfig):
         # VLANs ohne Eintrag bekommen automatisch eine Farbe aus der Palette.
         'vlan_colors': {},
         # Standard-Darstellung: 'a' gerätenah, 'b' flach, 'c' Netzwerkplan (im Tab umschaltbar)
-        'style': 'a',
+        'style': 'b',
         # Farbe für Ports ohne VLAN (Mode leer)
         'no_vlan_color': '#111111',
         # Standardgrösse eines Port-Markers in % der Bildbreite/-höhe

@@ -4,6 +4,18 @@ NetBox-Plugin, das auf einem Bild der Front- oder Rückseite eines Geräts zeigt
 
 Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
 
+## Darstellung (Standard: Stil B · flach)
+
+- **Access-Port**: Füllfarbe = VLAN, VLAN-ID als Label
+- **Trunk** (Mode `tagged` / `tagged-all`): weiss mit dickem dunklen Rand und ≡
+- **Kein VLAN**: hellgrau mit –
+- **Port-LEDs** oben: links grün = aktiviert und verbunden, rechts orange = PoE, grau = aus
+- **Nicht verbunden**: dunkler Innenrand, Link-LED aus
+- **Deaktiviert**: aufgehellt mit rotem Schrägstrich
+- **VLAN-Filter**: U = untagged (gefüllt), T = tagged (weiss mit Rand in VLAN-Farbe), andere Ports ausgegraut
+
+Im Tab lässt sich über «Stil» auf A (gerätenah) oder C (Netzwerkplan) umschalten. Der Standard wird mit `"style": "a" | "b" | "c"` in `PLUGINS_CONFIG` gesetzt.
+
 ## Funktionen
 
 - Neuer Tab **Port VLANs** auf jedem Device
@@ -102,6 +114,7 @@ Das Plugin bringt keine statischen Dateien mit, `collectstatic` ist nicht nötig
 
 | Einstellung | Standard | Beschreibung |
 |---|---|---|
+| `style` | `b` | Standard-Darstellung: `a` gerätenah, `b` flach, `c` Netzwerkplan |
 | `vlan_colors` | `{}` | Feste Farbe pro VLAN-ID. VLANs ohne Eintrag bekommen eine feste Farbe aus einer Palette mit 23 Farben (VID modulo 23). |
 | `no_vlan_color` | `#111111` | Farbe für Ports ohne VLAN |
 | `default_port_width` | `3.0` | Startbreite eines Markers in % der Bildbreite |
