@@ -53,6 +53,9 @@ class DevicePortVlanView(generic.ObjectView):
         )
         ports, vlans = interface_data(interfaces)
         physical = physical_interface_names(interfaces)
+        style = request.GET.get('style') or get_plugin_config(PLUGIN, 'style') or 'a'
+        if style not in ('a', 'b', 'c'):
+            style = 'a'
         panels = [p for p in _panels_for(instance.device_type) if p.image_url]
         panel_data = [panel_dict(p) for p in panels]
         for p in panel_data:
@@ -66,6 +69,8 @@ class DevicePortVlanView(generic.ObjectView):
             'panels': panel_data,
             'unplaced': unplaced,
             'missing_interfaces': missing_interface_names(instance),
+            'style': style,
+            'interface_count': len(interfaces),
             'can_add_interfaces': request.user.has_perm('dcim.add_interface'),
             'view_data': {
                 'panels': panel_data,
