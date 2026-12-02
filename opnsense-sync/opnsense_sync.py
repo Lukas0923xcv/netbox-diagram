@@ -64,7 +64,7 @@ class OPNsenseClient:
         self.url = url.rstrip("/")
         token = base64.b64encode(f"{key}:{secret}".encode()).decode()
         self.headers = {"Authorization": f"Basic {token}", "Accept": "application/json"}
-        # The GUI certificate is issued for opnsense.server-lukas.com, not for the IP.
+        # The GUI certificate is issued for the firewall's host name, not for the IP.
         self.ctx = ssl.create_default_context()
         self.ctx.check_hostname = False
         self.ctx.verify_mode = ssl.CERT_NONE
