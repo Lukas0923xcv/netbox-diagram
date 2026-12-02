@@ -219,6 +219,9 @@ class UniFiPortPush(Script):
                 if state['tagged'] == 'all':
                     state['tagged'] = frozenset(all_ids - {nat})
             diff = {k: (have[k], want[k]) for k in want if want[k] is not None and have.get(k) != want[k]}
+            if not want['enabled'] and not have['enabled']:
+                # Deaktivierter Port: UniFi löscht dabei die VLANs, also nur noch den Namen vergleichen
+                diff = {k: v for k, v in diff.items() if k == 'name'}
             if not diff:
                 continue
             if port_table[idx].get('is_uplink') and not force:
@@ -395,7 +398,15 @@ class UniFiPortPush(Script):
         # forward so setzen, wie die UniFi-Oberfläche es tut:
         # Block All -> native, Allow All -> all, Custom -> customize, deaktiviert -> disabled
         if not want['enabled']:
+            # So deaktiviert die UniFi-Oberfläche (10.6) einen Port. Nur forward=disabled verwirft UniFi.
             ov['forward'] = 'disabled'
+            ov['port_security_enabled'] = True
+            ov['port_security_mac_address'] = []
+            ov['op_mode'] = 'switch'
+            ov['native_networkconf_id'] = ''
+            ov['voice_networkconf_id'] = ''
+            ov['tagged_vlan_mgmt'] = 'block_all'
+            ov.pop('excluded_networkconf_ids', None)
         else:
             ov['forward'] = {'block_all': 'native', 'auto': 'all', 'custom': 'customize'}[ov['tagged_vlan_mgmt']]
             # UniFi 10.6 sperrt einen deaktivierten Port zusätzlich über Port Security mit leerer MAC-Liste
