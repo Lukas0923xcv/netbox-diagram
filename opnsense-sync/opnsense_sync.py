@@ -242,6 +242,10 @@ class OPNsenseSync(Script):
                 "enabled": str(r.get("enabled", "1")).lower() not in ("0", "false"),
                 "description": f"{descr} ({ident})" if descr and ident else descr or ident,
             }
+            # Link-Status -> "Als verbunden markieren" (nur physische Ports, für netbox-port-vlan-view)
+            link = str(r.get("status") or "").strip().lower()
+            if not is_vlan and link and not iface.cable_id:
+                fields["mark_connected"] = link in ("up", "active", "associated")
             nb_if[name] = self.save_if_changed(iface, fields, f"Interface {name}")
             self.set_mac(nb_if[name], r.get("macaddr") or r.get("macaddr_hw"))
 

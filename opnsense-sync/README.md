@@ -26,4 +26,6 @@ Beim ersten Mal stattdessen in NetBox hochladen (Customization → Scripts → H
 - Danach: «Commit changes» an, «Recurs every» 60 Minuten.
 - Jeder Lauf endet mit `done: N objects created or changed, … interfaces on FW-01`.
 
+Bei physischen Interfaces übernimmt der Sync den Link-Status (`status` in `interfaces_info`) als «Als verbunden markieren»: `up` = verbunden, sonst nicht. Ports mit Kabel in NetBox lässt er aus. Damit zeigt der Tab «Port VLANs» verbundene Ports gefüllt. Fehlt das Feld in der API-Antwort, ändert der Sync nichts. Prüfen lässt sich das mit «show raw».
+
 IPs, die in NetBox einem anderen Objekt gehören (z. B. einer VM aus pve2netbox), werden nicht verändert, nur als Warnung geloggt. CARP-VIPs werden als FHRP-Gruppen (Protokoll CARP, VHID) angelegt.
