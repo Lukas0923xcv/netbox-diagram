@@ -45,14 +45,52 @@ def vlan_dict(vlan):
     }
 
 
+def _prefix_for(ip):
+    """Kleinstes Prefix in NetBox, das die IP enthält (gleiche VRF), oder None."""
+    from ipam.models import Prefix
+    candidates = Prefix.objects.filter(vrf=ip.vrf, prefix__net_contains_or_equals=str(ip.address.ip))
+    return max(candidates, key=lambda p: p.prefix.prefixlen, default=None)
+
+
+def net_dict(iface):
+    """
+    Netz eines Ports ohne VLAN (z. B. gerouteter Firewall-Port): erste IPv4 am Interface.
+    Name aus der Prefix-Beschreibung, sonst aus der Interface-Beschreibung ("IOT (opt4)" -> "IOT").
+    """
+    ips = sorted((ip for ip in iface.ip_addresses.all() if ip.address.version == 4), key=lambda ip: ip.pk)
+    if not ips:
+        return None
+    ip = ips[0]
+    prefix = _prefix_for(ip)
+    network = prefix.prefix if prefix else ip.address.cidr
+    name = (prefix.description if prefix else '') or iface.description.split(' (')[0].strip() or str(network)
+    colors = get_plugin_config(PLUGIN, 'vlan_colors') or {}
+    color = colors.get(str(network)) or PALETTE[(int(network.network) >> (32 - network.prefixlen)) % len(PALETTE)]
+    # Kurzlabel auf dem Port: letztes Oktett des Netzes, das nicht 0 ist, z. B. ".150"
+    octets = [o for o in str(network.network).split('.')[:(network.prefixlen + 7) // 8]]
+    short = next((o for o in reversed(octets) if o != '0'), octets[-1] if octets else '')
+    return {
+        'id': f'net:{network}',
+        'is_net': True,
+        'vid': str(network),
+        'name': name,
+        'short': f'.{short}',
+        'color': color,
+        'on': on_color(color),
+        'url': prefix.get_absolute_url() if prefix else ip.get_absolute_url(),
+    }
+
+
 def interface_data(interfaces):
     """
     Baut pro Interface die Daten, die das Frontend braucht.
     Erwartet ein Queryset mit select_related('untagged_vlan', 'qinq_svlan')
-    und prefetch_related('tagged_vlans').
+    und prefetch_related('tagged_vlans', 'ip_addresses').
+    Ports ohne VLAN, aber mit IPv4 (gerouteter Port) bekommen ein "Netz" statt eines VLANs.
     """
     ports = {}
     vlans = {}
+    nets = {}
     for iface in interfaces:
         untagged = vlan_dict(iface.untagged_vlan) if iface.untagged_vlan else None
         svlan = vlan_dict(iface.qinq_svlan) if iface.qinq_svlan else None
@@ -60,6 +98,11 @@ def interface_data(interfaces):
         for v in [untagged, svlan, *tagged]:
             if v:
                 vlans[v['id']] = v
+        net = None
+        if not (untagged or svlan or tagged or iface.mode):
+            net = net_dict(iface)
+            if net:
+                nets[net['id']] = net
         ports[iface.name] = {
             'id': iface.pk,
             'name': iface.name,
@@ -74,8 +117,10 @@ def interface_data(interfaces):
             'tagged': tagged,
             'tagged_all': iface.mode == 'tagged-all',
             'poe': iface.poe_mode or '',
+            'net': net,
         }
     vlan_list = sorted(vlans.values(), key=lambda v: (v['vid'], v['name']))
+    vlan_list += sorted(nets.values(), key=lambda n: n['vid'])
     return ports, vlan_list
 
 

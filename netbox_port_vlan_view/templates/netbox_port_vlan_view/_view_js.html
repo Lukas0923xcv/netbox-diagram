@@ -24,6 +24,7 @@
   function membership(port, vlanId) {
     if (port.untagged && String(port.untagged.id) === vlanId) return 'untagged';
     if (port.svlan && String(port.svlan.id) === vlanId) return 'untagged';
+    if (port.net && port.net.id === vlanId) return 'untagged';
     if (port.tagged_all && port.mode) return 'tagged';
     if (port.tagged.some(v => String(v.id) === vlanId)) return 'tagged';
     return null;
@@ -69,7 +70,7 @@
 
   function portState(port, vlanId) {
     const status = !port.enabled ? 'off' : (port.connected ? 'up' : 'nc');
-    const base = port.untagged || port.svlan;
+    const base = port.untagged || port.svlan || port.net;
     const s = {
       mode: isTrunk(port) ? 'tagged' : (base ? 'access' : 'none'),
       status, poe: !!port.poe && port.enabled,
@@ -84,7 +85,7 @@
     } else if (s.mode === 'tagged') {
       s.bar = trunkBar(port); s.label = '≡';
     } else if (s.mode === 'access') {
-      s.vlan = base.color; s.on = base.on; s.label = String(base.vid);
+      s.vlan = base.color; s.on = base.on; s.label = base.is_net ? base.short : String(base.vid);
     } else {
       s.label = '–';
     }
@@ -106,7 +107,14 @@
   styleSelect.value = [...root.classList].find(c => c.startsWith('pvv-style-')).slice(-1);
 
   // VLAN-Tabelle
+  let netHeader = false;
   data.vlans.forEach(v => {
+    if (v.is_net && !netHeader) {
+      netHeader = true;
+      const h = el('tr');
+      h.appendChild(el('td', {colspan: 4, 'class': 'small text-secondary fw-bold pt-3'}, 'Netze ohne VLAN (geroutete Ports, Farbe aus dem Prefix)'));
+      vlanTable.appendChild(h);
+    }
     const tr = el('tr', {'class': 'pvv-vlan-row', 'data-vlan': String(v.id)});
     const td1 = el('td', {'class': 'font-monospace'});
     const dot = el('span', {'class': 'pvv-dot me-2'});
@@ -117,6 +125,7 @@
     a.addEventListener('click', e => e.stopPropagation());
     td2.appendChild(a);
     tr.append(td1, td2, el('td', {'class': 'text-end'}, counts[v.id].untagged), el('td', {'class': 'text-end'}, counts[v.id].tagged));
+    if (v.is_net) tr.lastChild.textContent = '–';
     tr.addEventListener('click', () => { select.value = select.value === String(v.id) ? '' : String(v.id); update(); });
     vlanTable.appendChild(tr);
   });
@@ -161,7 +170,7 @@
   function showTip(e, name, port) {
     tooltip.replaceChildren();
     const head = el('div', {'class': 'pvv-tt-head'});
-    head.append(el('strong', {}, name), el('span', {'class': 'text-secondary'}, !port ? '' : (isTrunk(port) ? 'Trunk' : (port.mode ? 'Access-Port' : 'ohne VLAN'))));
+    head.append(el('strong', {}, name), el('span', {'class': 'text-secondary'}, !port ? '' : (isTrunk(port) ? 'Trunk' : (port.mode ? 'Access-Port' : (port.net ? 'gerouteter Port' : 'ohne VLAN')))));
     tooltip.appendChild(head);
     if (!port) {
       tooltip.appendChild(el('div', {}, 'Interface existiert auf diesem Gerät nicht'));
@@ -171,7 +180,8 @@
       const row = (k, v) => { const tr = el('tr'); const td = el('td'); td.append(v); tr.append(el('td', {}, k), td); t.appendChild(tr); };
       row('Mode', MODES[port.mode] || 'kein 802.1Q-Mode');
       const nat = port.untagged || port.svlan;
-      row(port.svlan ? 'S-VLAN' : 'Untagged VLAN', nat ? chip(nat) : 'keins');
+      if (port.net) row('Netz', chip(port.net));
+      else row(port.svlan ? 'S-VLAN' : 'Untagged VLAN', nat ? chip(nat) : 'keins');
       const tg = el('div', {'class': 'pvv-chips'});
       if (port.tagged_all) tg.append('alle VLANs'); else if (port.tagged.length) port.tagged.forEach(v => tg.appendChild(chip(v))); else tg.append('keine');
       row('Tagged VLANs', tg);
@@ -208,20 +218,25 @@
     legend.replaceChildren();
     const demoBar = 'linear-gradient(90deg, #2F6FED 0 40%, #0FA3B1 40% 70%, #C03CC8 70%)';
     const statusItems = [
-      [mini({mode: 'access', status: 'up', vlan: '#2F6FED', label: '1'}), 'Verbunden (Link up in UniFi)'],
+      [mini({mode: 'access', status: 'up', vlan: '#2F6FED', label: '1'}), 'Verbunden (Link up)'],
       [mini({mode: 'access', status: 'nc', vlan: '#2F6FED', label: '1'}), 'Nicht verbunden (leer)'],
       [mini({mode: 'access', status: 'off', vlan: '#9CA3AF', label: ''}), 'Deaktiviert'],
       [mini({mode: 'access', status: 'up', poe: true, vlan: '#9CA3AF', label: ''}), 'PoE'],
     ];
     if (vlanId) {
       const v = vlanById[vlanId];
-      legendRow(`Filter VLAN ${v.vid}`, [
+      legendRow(v.is_net ? `Filter Netz ${v.vid}` : `Filter VLAN ${v.vid}`, v.is_net ? [
+        [mini({mode: 'access', status: 'up', filter: 'u', vlan: v.color, on: v.on, label: 'U'}), `Im Netz ${vlanLabel(v)}`],
+        [mini({mode: 'access', status: 'up', filter: 'o', vlan: '#9CA3AF', label: ''}), 'Nicht in diesem Netz'],
+      ] : [
         [mini({mode: 'access', status: 'up', filter: 'u', vlan: v.color, on: v.on, label: 'U'}), `Untagged in ${vlanLabel(v)}`],
         [mini({mode: 'access', status: 'up', filter: 't', vlan: v.color, on: v.on, label: 'T'}), `Tagged in ${vlanLabel(v)}`],
         [mini({mode: 'access', status: 'up', filter: 'o', vlan: '#9CA3AF', label: ''}), 'Nicht in diesem VLAN'],
       ]);
     } else {
-      legendRow('VLAN-Farben', data.vlans.map(v => [mini({mode: 'access', status: 'up', vlan: v.color, on: v.on, label: String(v.vid)}), v.name]));
+      const realVlans = data.vlans.filter(v => !v.is_net), nets = data.vlans.filter(v => v.is_net);
+      if (realVlans.length) legendRow('VLAN-Farben', realVlans.map(v => [mini({mode: 'access', status: 'up', vlan: v.color, on: v.on, label: String(v.vid)}), v.name]));
+      if (nets.length) legendRow('Netze (ohne VLAN)', nets.map(v => [mini({mode: 'access', status: 'up', vlan: v.color, on: v.on, label: v.short}), `${v.name} · ${v.vid}`]));
       legendRow('Port-Typ', [
         [mini({mode: 'tagged', status: 'up', bar: demoBar, label: '≡'}), 'Trunk (Native + Tagged)'],
         [mini({mode: 'none', status: 'up', label: '–'}), 'Kein VLAN'],

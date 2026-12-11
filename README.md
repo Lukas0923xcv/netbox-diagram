@@ -9,6 +9,7 @@ Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
 - **Access-Port**: Füllfarbe = VLAN, VLAN-ID als Label
 - **Trunk** (Mode `tagged` / `tagged-all`): dunkel gefüllt mit weissem ≡
 - **Kein VLAN**: hellgrau mit –
+- **Netz ohne VLAN** (gerouteter Port, z. B. an einer Firewall): Hat ein Port weder Mode noch VLAN, aber eine IPv4-Adresse, färbt ihn das Plugin nach dem Netz der IP. Auf dem Port steht das letzte Oktett des Netzes (z. B. `.150`), der Name kommt aus der Prefix-Beschreibung, sonst aus der Interface-Beschreibung. Netze erscheinen in der Legende und in der Tabelle in einem eigenen Bereich und lassen sich wie VLANs filtern
 - **Port-LEDs** oben: links grün = aktiviert und verbunden, rechts orange = PoE, grau = aus
 - **Nicht verbunden**: Port «leer»: hell schraffiert, nur Rahmen und Zahl in VLAN-Farbe, Link-LED aus. Verbunden heisst: Kabel in NetBox oder «Als verbunden markieren», das der UniFi-Sync aus dem Link-Status setzt
 - **Deaktiviert**: grau mit rotem Kreuz
@@ -118,7 +119,7 @@ Das Plugin bringt keine statischen Dateien mit, `collectstatic` ist nicht nötig
 | `style` | `b` | Standard-Darstellung: `a` gerätenah, `b` flach, `c` Netzwerkplan |
 | `refresh_script` | `unifi_switch_sync.UniFiSwitchSync` | Custom Script (Modul.Klasse) für den Button «Von UniFi aktualisieren» im Tab. Leer = kein Button |
 | `refresh_tag` | `unifi-sync` | Button nur bei Devices mit diesem Tag |
-| `vlan_colors` | `{}` | Feste Farbe pro VLAN-ID. VLANs ohne Eintrag bekommen eine feste Farbe aus einer Palette mit 23 Farben (VID modulo 23). |
+| `vlan_colors` | `{}` | Feste Farbe pro VLAN-ID. VLANs ohne Eintrag bekommen eine feste Farbe aus einer Palette mit 23 Farben (VID modulo 23). Für Netze ohne VLAN gilt das Netz als Schlüssel, z. B. `"10.0.150.0/24": "#F08C00"`. |
 | `no_vlan_color` | `#111111` | Farbe für Ports ohne VLAN |
 | `default_port_width` | `3.0` | Startbreite eines Markers in % der Bildbreite |
 | `default_port_height` | `12.0` | Starthöhe eines Markers in % der Bildhöhe |

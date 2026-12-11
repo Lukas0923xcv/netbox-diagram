@@ -49,7 +49,7 @@ class DevicePortVlanView(generic.ObjectView):
             Interface.objects.restrict(request.user, 'view')
             .filter(device=instance)
             .select_related('untagged_vlan', 'qinq_svlan')
-            .prefetch_related('tagged_vlans')
+            .prefetch_related('tagged_vlans', 'ip_addresses__vrf')
         )
         ports, vlans = interface_data(interfaces)
         physical = physical_interface_names(interfaces)
