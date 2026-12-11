@@ -1,5 +1,7 @@
 # netbox-port-vlan-view
 
+> **Nicht mehr verwendet.** Plugin, Scripts und Doku liegen seit 2026-12-04 im Repo Homelab unter `netbox/`. Änderungen nur noch dort.
+
 Wie das ganze System zusammenhängt (Plugin, Syncs, Push, Betrieb, SVG-Regeln): [`SYSTEM.md`](SYSTEM.md).
 
 NetBox-Plugin, das auf einem Bild der Front- oder Rückseite eines Geräts zeigt, welcher Port in welchem VLAN ist.
