@@ -1,5 +1,7 @@
 # netbox-port-vlan-view
 
+Wie das ganze System zusammenhängt (Plugin, Syncs, Push, Betrieb, SVG-Regeln): [`SYSTEM.md`](SYSTEM.md).
+
 NetBox-Plugin, das auf einem Bild der Front- oder Rückseite eines Geräts zeigt, welcher Port in welchem VLAN ist.
 
 Getestet mit NetBox 4.7.5 (netbox-docker 5.1.2). Mindestversion ist 4.7.0.
