@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 300" width="1500" height="300">
+  <!-- Sophos SG 135 (Rev. 3), Rückseite. Schematisch, nicht massstabsgetreu.
+       data-port 1-8 = Gig-E 1 bis 8 (1/LAN, 2/WAN, 3/DMZ, 4-8) -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3d42"/>
+      <stop offset="1" stop-color="#232528"/>
+    </linearGradient>
+    <g id="rj45">
+      <rect x="0" y="0" width="110" height="96" rx="5" fill="#c9ccd0" stroke="#8a8f95" stroke-width="3"/>
+      <rect x="12" y="14" width="86" height="54" rx="3" fill="#111315"/>
+      <rect x="38" y="68" width="34" height="16" fill="#111315"/>
+      <g fill="#c9a227">
+        <rect x="21" y="18" width="5" height="14"/><rect x="30" y="18" width="5" height="14"/>
+        <rect x="39" y="18" width="5" height="14"/><rect x="48" y="18" width="5" height="14"/>
+        <rect x="57" y="18" width="5" height="14"/><rect x="66" y="18" width="5" height="14"/>
+        <rect x="75" y="18" width="5" height="14"/><rect x="84" y="18" width="5" height="14"/>
+      </g>
+    </g>
+    <g id="usb">
+      <rect x="0" y="0" width="58" height="24" rx="2" fill="#c9ccd0" stroke="#8a8f95" stroke-width="2"/>
+      <rect x="6" y="6" width="46" height="12" fill="#111315"/>
+      <rect x="10" y="6" width="38" height="5" fill="#2f6fed"/>
+    </g>
+  </defs>
+
+  <!-- Gehäuse -->
+  <rect x="5" y="5" width="1490" height="290" rx="14" fill="url(#body)" stroke="#55595f" stroke-width="4"/>
+
+  <g font-family="Arial, sans-serif" font-size="18" fill="#c4c7cb" text-anchor="middle">
+    <!-- Strom: DC IN 1, optionales DC IN 2 (redundantes Netzteil) -->
+    <circle cx="70" cy="120" r="24" fill="#111315" stroke="#8a8f95" stroke-width="3"/>
+    <circle cx="70" cy="120" r="7" fill="#8a8f95"/>
+    <text x="70" y="172">DC IN 1</text>
+    <circle cx="160" cy="120" r="24" fill="#111315" stroke="#55595f" stroke-width="3" stroke-dasharray="5 4"/>
+    <text x="160" y="172">DC IN 2</text>
+
+    <!-- Konsole -->
+    <use href="#rj45" x="225" y="72"/>
+    <text x="280" y="205">COM</text>
+
+    <!-- 2 x USB 2.0 -->
+    <use href="#usb" x="370" y="88"/>
+    <use href="#usb" x="370" y="128"/>
+    <text x="399" y="205">USB</text>
+  </g>
+
+  <use href="#rj45" x="490" y="72"/>
+  <use href="#rj45" x="614" y="72"/>
+  <use href="#rj45" x="738" y="72"/>
+  <use href="#rj45" x="862" y="72"/>
+  <use href="#rj45" x="986" y="72"/>
+  <use href="#rj45" x="1110" y="72"/>
+  <use href="#rj45" x="1234" y="72"/>
+  <use href="#rj45" x="1358" y="72"/>
+
+  <!-- Port-Quadrate für netbox-port-vlan-view: data-port = N-tes physisches Interface -->
+  <g fill="none" stroke="none">
+    <rect data-port="1" x="486" y="68" width="118" height="104" rx="7"/>
+    <rect data-port="2" x="610" y="68" width="118" height="104" rx="7"/>
+    <rect data-port="3" x="734" y="68" width="118" height="104" rx="7"/>
+    <rect data-port="4" x="858" y="68" width="118" height="104" rx="7"/>
+    <rect data-port="5" x="982" y="68" width="118" height="104" rx="7"/>
+    <rect data-port="6" x="1106" y="68" width="118" height="104" rx="7"/>
+    <rect data-port="7" x="1230" y="68" width="118" height="104" rx="7"/>
+    <rect data-port="8" x="1354" y="68" width="118" height="104" rx="7"/>
+  </g>
+
+  <g font-family="Arial, sans-serif" font-size="22" fill="#e8eaed" text-anchor="middle">
+    <text x="545" y="205">1 / LAN</text>
+    <text x="669" y="205">2 / WAN</text>
+    <text x="793" y="205">3 / DMZ</text>
+    <text x="917" y="205">4</text>
+    <text x="1041" y="205">5</text>
+    <text x="1165" y="205">6</text>
+    <text x="1289" y="205">7</text>
+    <text x="1413" y="205">8</text>
+  </g>
+  <text x="1480" y="275" font-family="Arial, sans-serif" font-size="18" fill="#8a8f95" text-anchor="end">SOPHOS SG 135</text>
+</svg>
